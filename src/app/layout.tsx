@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Sans_KR } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const plexKr = IBM_Plex_Sans_KR({
+  variable: "--font-plex-kr",
+  weight: ["400", "600", "700"],
+  preload: false, // the Korean glyphs come in many small files, loaded as needed
 });
 
 export const metadata: Metadata = {
@@ -21,11 +17,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${plexKr.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <footer className="px-6 py-4 text-center text-sm">Source: GenRank.com</footer>
+        <footer className="px-6 py-4 text-center text-sm text-muted">Source: GenRank.com</footer>
       </body>
     </html>
   );

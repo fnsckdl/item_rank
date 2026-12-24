@@ -1,8 +1,67 @@
-export default function Home() {
+import Link from "next/link";
+import { Suspense } from "react";
+import { Notice, Results, Skeleton } from "@/components/results";
+import { SearchForm } from "@/components/search-form";
+import { MIN_IDEA, normalizeIdea } from "@/lib/idea";
+
+const EXAMPLES = [
+  "AI로 영어 회화를 연습하는 앱",
+  "중고 명품을 거래하는 앱",
+  "반려동물 보험을 비교하는 서비스",
+];
+
+type SearchParams = PageProps<"/">["searchParams"];
+
+async function Search({ searchParams }: { searchParams: SearchParams }) {
+  const { q, c } = await searchParams;
+  const idea = normalizeIdea(q);
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-3 px-6">
-      <h1 className="text-3xl font-bold">이거 이미 있나?</h1>
-      <p>창업 아이템과 비슷한 서비스가 이미 있는지 AI 추천 데이터로 확인합니다.</p>
+    <>
+      <SearchForm idea={idea} />
+      <div className="mt-10">
+        {idea.length >= MIN_IDEA ? (
+          <Suspense
+            key={idea}
+            fallback={<Skeleton label="비슷한 서비스를 찾는 중입니다" rows={6} />}
+          >
+            <Results idea={idea} categoryKey={typeof c === "string" ? c : undefined} />
+          </Suspense>
+        ) : (
+          <>
+            {idea && <Notice>두 글자 이상 입력해 주세요.</Notice>}
+            <h2 className="mt-4 font-semibold">이런 아이템으로 시작해 보세요</h2>
+            <ul className="mt-2 divide-y divide-line">
+              {EXAMPLES.map((example) => (
+                <li key={example}>
+                  <Link
+                    href={{ pathname: "/", query: { q: example } }}
+                    prefetch={false}
+                    className="block py-3 text-accent underline-offset-4 hover:underline"
+                  >
+                    {example}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default function Home({ searchParams }: PageProps<"/">) {
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-12 sm:py-20">
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+        <Link href="/">이거 이미 있나?</Link>
+      </h1>
+      <p className="mt-3 mb-8 text-lg text-muted">
+        창업 아이템을 적으면 비슷한 서비스와 그 분야에서 AI가 추천하는 브랜드를 보여드립니다.
+      </p>
+      <Suspense fallback={<SearchForm />}>
+        <Search searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }
