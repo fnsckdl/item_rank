@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Category, Entity } from "./genrank.ts";
-import { buildQueries, extractKeywords, matchNames, mergeEntities, normalizeIdea, rankCategories } from "./idea.ts";
+import {
+  buildQueries, extractKeywords, matchNames, mergeEntities, normalizeIdea,
+  guessSplit, rankCategories, respace, stripRequest, vocabularyOf, understand,
+} from "./idea.ts";
 
 const ref = (key: string) => ({ key, name_ko: key, name_en: key, name_ja: null, level: 3 });
 const category = (key: string, score: number, brands = 10): Category => ({
@@ -21,7 +24,7 @@ test("keywords drop particles, verbs and generic words", () => {
 });
 
 test("an idea of generic words only is still searched as it is", () => {
-  assert.equal(buildQueries("AI 앱").specific, "AI 앱");
+  assert.equal(buildQueries("AI 앱", understand("AI 앱")).specific, "AI 앱");
 });
 
 test("normalizeIdea trims, takes the first value and caps the length", () => {
@@ -84,4 +87,51 @@ test("rankCategories adds up evidence and skips categories without brands", () =
     [entity("a", "semantic", 0.7, ["specific"])],
   );
   assert.deepEqual(ranked.map((c) => c.key), ["specific", "broad"]);
+});
+
+test("stripRequest keeps the idea and drops the asking", () => {
+  const idea = "강아지똥으로 만드는 커피";
+  for (const asked of [
+    "내가 강아지똥으로 만드는 커피를 하고 싶은데 이게 있냐",
+    "강아지똥으로 만드는 커피 있나요?",
+    "혹시 강아지똥으로 만드는 커피를 팔려고 하는데 이미 있을까?",
+    idea,
+  ]) assert.equal(stripRequest(asked), idea, asked);
+  assert.equal(stripRequest("있나"), "있나");
+});
+
+test("understand puts the thing itself at the core", () => {
+  const u = understand("강아지똥으로 만드는 커피");
+  assert.deepEqual([u.core, u.features, u.isProduct], ["커피", ["강아지똥"], true]);
+  assert.equal(understand("치과 예약 플랫폼").core, "치과");
+  assert.equal(understand("치과 예약 플랫폼").isProduct, false);
+});
+
+test("the core decides the market", () => {
+  const list = ["강아지", "커피"].map((name) => category(name, 0));
+  const idea = "강아지똥으로 만드는 커피";
+  assert.equal(rankCategories(matchNames(extractKeywords(idea), list), [], idea)[0].key, "커피");
+});
+
+test("one-letter things and materials are kept, other single letters are not", () => {
+  assert.deepEqual(extractKeywords("쌀로 만든 빵"), ["쌀", "빵"]);
+  assert.deepEqual(extractKeywords("제주 귤 술"), ["제주", "술"]);
+  assert.deepEqual(matchNames(["차"], [category("자동차", 0), category("차", 0)])[0].categories.map((c) => c.key), ["차"]);
+});
+
+test("spacing does not matter", () => {
+  const words = vocabularyOf(["커피", "커피머신", "오디오 및 헤드폰", "언어 학습 앱", "스터디카페", "보험"].map(ref));
+  const cases: [string, string][] = [
+    ["무선이어폰", "무선 이어폰"],
+    ["무선 이어폰", "무선 이어폰"],
+    ["강아지똥커피", "강아지똥 커피"],
+    ["강아지똥으로만드는커피", "강아지똥으로 만드는 커피"],
+    ["영어회화앱", "영어 회화 앱"],
+    ["커피머신", "커피머신"],
+    ["스터디카페", "스터디카페"],
+    ["반려동물보험을 비교하는 서비스", "반려동물 보험을 비교하는 서비스"],
+  ];
+  for (const [typed, spaced] of cases) assert.equal(respace(typed, words), spaced);
+  assert.equal(guessSplit("접는우산"), "접는 우산");
+  assert.equal(guessSplit("커피"), null);
 });

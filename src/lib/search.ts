@@ -1,18 +1,40 @@
 import "server-only";
-import { compareBrands, findOpenQuestions, leadersByModel, pickQuestions, sourceTypes } from "./analysis";
+import {
+  compareBrands,
+  findOpenQuestions,
+  leadersByModel,
+  pickQuestions,
+  says,
+  sourceTypes,
+} from "./analysis";
 import {
   GenRankError,
   getCategories,
   getCitations,
   getQuestionResults,
   getQuestions,
+  getRankings,
   searchCategories,
   searchEntities,
+  type CategoryRef,
+  type Entity,
 } from "./genrank";
-import { buildQueries, matchNames, mergeEntities, rankCategories } from "./idea";
+import {
+  MAX_IDEA,
+  SOFTWARE,
+  buildQueries,
+  guessSplit,
+  matchNames,
+  mergeEntities,
+  rankCategories,
+  respace,
+  understand,
+  vocabularyOf,
+  type Understanding,
+} from "./idea";
+import { describeAll, scoreBrands, segments, splitBrands } from "./score";
 
-export async function searchIdea(idea: string) {
-  const { keywords, phrase, specific, subject } = buildQueries(idea);
+export async function searchIdea(typed: string) {
   const failures: unknown[] = [];
   const attempt = async <T>(call: Promise<T>): Promise<T | null> => {
     try {
@@ -24,33 +46,93 @@ export async function searchIdea(idea: string) {
     }
   };
 
-  // Two calls for a new idea; the category list is shared by all of them.
-  const [index, byMeaning, bySpecific] = await Promise.all([
-    attempt(getCategories("ko")),
-    attempt(searchEntities("ko", idea)),
-    attempt(searchCategories("ko", specific)),
+  // One call a day, shared by every idea.
+  const index = (await attempt(getCategories("ko")))?.categories ?? [];
+
+  const look = async (idea: string) => {
+    const understanding = understand(idea);
+    const { keywords, core } = understanding;
+    const { phrase, specific } = buildQueries(idea, understanding);
+    const [byMeaning, bySpecific] = await Promise.all([
+      attempt(searchEntities("ko", idea)),
+      attempt(searchCategories("ko", specific)),
+    ]);
+
+    let entities = mergeEntities([byMeaning?.entities ?? []]);
+    const matches = matchNames(keywords, index);
+    if (bySpecific) matches.push({ query: specific, categories: bySpecific.categories });
+    let categories = rankCategories(matches, entities, idea);
+
+    // Further calls only for what came back empty.
+    const [byPhrase, bySubject] = await Promise.all([
+      byMeaning && entities.length === 0 && phrase.length >= 2 && phrase !== idea
+        ? attempt(searchEntities("ko", phrase))
+        : null,
+      (categories.length === 0 ||
+        // 영어회화 앱 should not end up among language schools.
+        (SOFTWARE.test(idea) && !categories.some((c) => c.key.startsWith("software-")))) &&
+      core &&
+      core.length >= 2 &&
+      core !== specific
+        ? attempt(searchCategories("ko", core))
+        : null,
+    ]);
+    if (byPhrase) entities = mergeEntities([byPhrase.entities]);
+    if (bySubject) matches.push({ query: core!, categories: bySubject.categories });
+    if (byPhrase || bySubject) categories = rankCategories(matches, entities, idea);
+    return { idea, understanding, entities, categories };
+  };
+
+  const spaced = respace(typed, vocabularyOf(index)).slice(0, MAX_IDEA);
+  let found = await look(spaced);
+  const guess = guessSplit(spaced);
+  if (found.categories.length === 0 && failures.length === 0 && guess) {
+    const again = await look(guess.slice(0, MAX_IDEA));
+    if (again.categories.length > 0) found = again;
+  }
+  const empty = found.categories.length === 0 && found.entities.length === 0;
+  if (empty && failures.length > 0) throw failures[0];
+  return { ...found, incomplete: failures.length > 0 };
+}
+
+/** Weighs every brand GenRank knows in a market against the idea. */
+export async function weighMarket(
+  idea: string,
+  understanding: Understanding,
+  entities: Entity[],
+  category: CategoryRef | null,
+) {
+  if (!category) {
+    const brands = scoreBrands(understanding, null, [], entities, new Map());
+    return { ...splitBrands(brands, understanding), segments: [], market: null, missing: [] };
+  }
+  const [ranking, { questions }] = await Promise.all([
+    getRankings("ko", category.key, 100),
+    getQuestions("ko", category.key),
   ]);
-  if (!index && !byMeaning && !bySpecific) throw failures[0];
+  const slugs = pickQuestions(idea, questions).picked.map((p) => p.slug);
+  const { results } = slugs.length ? await getQuestionResults("ko", slugs) : { results: [] };
+  const ordered = slugs.flatMap((slug) => results.find((r) => r.question.slug === slug) ?? []);
 
-  let entities = mergeEntities([byMeaning?.entities ?? []]);
-  const matches = matchNames(keywords, index?.categories ?? []);
-  if (bySpecific) matches.push({ query: specific, categories: bySpecific.categories });
-  let categories = rankCategories(matches, entities, idea);
-
-  // Further calls only for what came back empty.
-  const [byPhrase, bySubject] = await Promise.all([
-    byMeaning && entities.length === 0 && phrase.length >= 2 && phrase !== idea
-      ? attempt(searchEntities("ko", phrase))
-      : null,
-    categories.length === 0 && subject && subject !== specific
-      ? attempt(searchCategories("ko", subject))
-      : null,
-  ]);
-  if (byPhrase) entities = mergeEntities([byPhrase.entities]);
-  if (bySubject) matches.push({ query: subject!, categories: bySubject.categories });
-  if (byPhrase || bySubject) categories = rankCategories(matches, entities, idea);
-
-  return { entities, categories, incomplete: failures.length > 0 };
+  const brands = scoreBrands(
+    understanding,
+    category,
+    ranking.rankings,
+    entities,
+    describeAll(ordered),
+  );
+  return {
+    ...splitBrands(brands, understanding),
+    /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
+    missing: understanding.features.filter((f) => !questions.some((q) => says(q.text, f))),
+    segments: segments(ordered),
+    market: {
+      total: ranking.total,
+      week: ranking.week_start,
+      questions: ordered.length,
+      answers: ordered.reduce((n, r) => n + r.responses.filter((a) => a.response_text).length, 0),
+    },
+  };
 }
 
 export async function analyzeIdea(idea: string, categoryKey: string) {

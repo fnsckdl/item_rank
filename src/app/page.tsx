@@ -3,9 +3,11 @@ import { Suspense } from "react";
 import { Notice, Skeleton } from "@/components/feedback";
 import { Results } from "@/components/results";
 import { SearchForm } from "@/components/search-form";
-import { MIN_IDEA, normalizeIdea } from "@/lib/idea";
+import { MIN_IDEA, normalizeIdea, stripRequest } from "@/lib/idea";
 
 const EXAMPLES = [
+  "무선 이어폰",
+  "강아지똥으로 만드는 커피",
   "AI로 영어 회화를 연습하는 앱",
   "중고 명품을 거래하는 앱",
   "반려동물 보험을 비교하는 서비스",
@@ -14,7 +16,7 @@ const EXAMPLES = [
 type SearchParams = PageProps<"/">["searchParams"];
 
 async function Search({ searchParams }: { searchParams: SearchParams }) {
-  const { q, c } = await searchParams;
+  const { q, c, detail } = await searchParams;
   const idea = normalizeIdea(q);
   return (
     <>
@@ -23,14 +25,45 @@ async function Search({ searchParams }: { searchParams: SearchParams }) {
         {idea.length >= MIN_IDEA ? (
           <Suspense
             key={idea}
-            fallback={<Skeleton label="비슷한 서비스를 찾는 중입니다" rows={6} />}
+            fallback={<Skeleton label="이미 있는지 찾는 중입니다" rows={6} />}
           >
-            <Results idea={idea} categoryKey={typeof c === "string" ? c : undefined} />
+            <Results
+              idea={stripRequest(idea)}
+              original={idea}
+              categoryKey={typeof c === "string" ? c : undefined}
+              detail={detail === "1"}
+            />
           </Suspense>
         ) : (
           <>
             {idea && <Notice>두 글자 이상 입력해 주세요.</Notice>}
-            <h2 className="mt-4 font-semibold">이런 아이템으로 시작해 보세요</h2>
+            <section aria-labelledby="how" className="mb-10">
+              <h2 id="how" className="text-xl font-bold">
+                이렇게 적으면 경쟁사를 잘 찾습니다
+              </h2>
+              <p className="mt-3 rounded-lg bg-surface px-4 py-4 text-xl font-semibold">
+                <span className="text-muted">특징</span> + <span className="text-accent">무엇</span>
+                <span className="mt-1 block text-base font-normal">
+                  예: 무선 <span className="font-semibold text-accent">이어폰</span>, 디카페인{" "}
+                  <span className="font-semibold text-accent">커피</span>
+                </span>
+              </p>
+              <ul className="mt-4 list-disc space-y-2 pl-5">
+                <li>
+                  <strong>마지막 단어가 가장 중요합니다.</strong> 커피, 이어폰처럼 제품 종류로 끝내세요.
+                  이 단어로 경쟁 시장을 정합니다.
+                </li>
+                <li>
+                  <strong>특징은 한두 개만</strong> 적으세요. 많을수록 맞는 경쟁사가 줄어듭니다.
+                </li>
+                <li>
+                  <strong>앱이나 서비스는 하는 일을 적으세요.</strong> &lsquo;영어 앱&rsquo;보다
+                  &lsquo;영어 회화를 연습하는 앱&rsquo;이 좋습니다.
+                </li>
+                <li>띄어쓰기는 신경 쓰지 않아도 됩니다.</li>
+              </ul>
+            </section>
+            <h2 className="font-semibold">눌러서 바로 찾아보기</h2>
             <ul className="mt-2 divide-y divide-line">
               {EXAMPLES.map((example) => (
                 <li key={example}>
@@ -58,7 +91,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <Link href="/">이거 이미 있나?</Link>
       </h1>
       <p className="mt-3 mb-8 text-lg text-muted">
-        창업 아이템을 적으면 비슷한 서비스, 서로 다른 점, 아직 강자가 없는 빈틈을 보여드립니다.
+        창업 아이템을 적으면 이미 있는지, 얼마나 비슷한 것이 있는지, 경쟁사는 누구인지 찾아드립니다.
       </p>
       <Suspense fallback={<SearchForm />}>
         <Search searchParams={searchParams} />

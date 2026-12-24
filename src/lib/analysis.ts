@@ -1,5 +1,5 @@
 import type { Citations, Question, QuestionResult } from "./genrank";
-import { extractKeywords } from "./idea.ts";
+import { compact, extractKeywords } from "./idea.ts";
 
 // Points a service can be told apart by, read from the wording of AI answers.
 // The third item, when given, is the stricter pattern for answers.
@@ -22,11 +22,16 @@ const TRAITS: [string, RegExp, RegExp?][] = [
 ];
 
 const ideaTraitsOf = (text: string) => TRAITS.filter(([, re]) => re.test(text)).map(([name]) => name);
+/** Whether a text says a word of the idea; "비교해 보세요" is advice, not a comparison service. */
+export function says(text: string, word: string): boolean {
+  const strict = word === "비교" ? TRAITS.find(([name]) => name === word)?.[2] : undefined;
+  return strict ? strict.test(text) : compact(text).includes(compact(word));
+}
 const answerTraitsOf = (text: string) =>
   TRAITS.filter(([, re, strict]) => (strict ?? re).test(text)).map(([name]) => name);
 
 // Closing lines where the assistant talks to the reader, not about a brand.
-const CHATTER = /알려 ?주(시면|세요)|골라 ?드|추천해 ?드릴|(까요|세요|나요)\?/;
+const CHATTER = /알려 ?주(시면|세요)|골라 ?드|추천해 ?드릴|(까요|세요|나요)\?|상세 페이지로 이동|정확하지 않은 정보/;
 
 /** Null unless search volume went into the score: estimates alone gave pet insurance a 0. */
 function interestOf({ rank }: Question): number | null {
@@ -34,11 +39,11 @@ function interestOf({ rank }: Question): number | null {
 }
 
 /** Questions closest to the idea first; `direct` says whether any shares its words. */
-export function pickQuestions(idea: string, questions: Question[], limit = 5) {
+export function pickQuestions(idea: string, questions: Question[], limit = 8) {
   const keywords = extractKeywords(idea);
   const scored = questions
     .filter((q) => q.status === "active")
-    .map((q) => ({ q, hits: keywords.filter((k) => q.text.includes(k)).length }))
+    .map((q) => ({ q, hits: keywords.filter((k) => compact(q.text).includes(compact(k))).length }))
     .sort((a, b) => b.hits - a.hits || (b.q.rank?.score ?? 0) - (a.q.rank?.score ?? 0));
   return {
     picked: scored.slice(0, limit).map(({ q }) => ({ slug: q.slug, interest: interestOf(q) })),
@@ -56,6 +61,8 @@ function nameMatcher(name: string): RegExp {
 function clean(markdown: string): string {
   return markdown
     .replace(/\(?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)\)?/g, "") // links are source credits
+    .replace(/\[강조 표시 (?:시작|끝)\]/g, "")
+    .replace(/\[+([^\][]*)\]+[^\][]*\]\(/g, "$1 ") // half a link, cut at a line end
     .replace(/\[\d+(?:,\s*\d+)*\]/g, "")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/^[\s>#*•-]*(?:\d+\.\s+)?/gm, "")
@@ -95,7 +102,7 @@ export function describeBrand(answer: string, name: string, otherNames: string[]
   return [...new Set(parts)].filter((p) => p.length >= 10 && !CHATTER.test(p)).join(" ");
 }
 
-function shorten(text: string, max = 170): string {
+export function shorten(text: string, max = 170): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("다."), cut.lastIndexOf("요."));
