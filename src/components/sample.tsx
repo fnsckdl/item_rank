@@ -52,9 +52,9 @@ function PlaceRow({ place, finding }: { place: PlaceKey; finding?: PlaceFinding 
     <li className="flex items-start gap-4 py-3">
       <Mark fill={finding ? fillOf(finding) : null} className="mt-0.5 size-7" />
       <div className="min-w-0">
-        <p>
+        <p className="text-balance">
           <strong>{PLACES[place].name}</strong>{" "}
-          {finding ? verdictText(place, finding) : "찾는 중입니다"}
+          {finding ? verdictText(finding) : "찾는 중입니다"}
         </p>
         <p className="min-h-6 truncate text-muted">
           {finding && finding.close.length === 0 && "비슷한 곳: "}

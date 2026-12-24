@@ -26,12 +26,12 @@ export interface PlaceFinding {
   week: string;
 }
 
-export function verdictText(place: PlaceKey, { verdict, unknown, missing }: PlaceFinding): string {
+/** Says what was found, never that nothing exists: GenRank does not list every brand. */
+export function verdictText({ verdict, unknown }: PlaceFinding): string {
   if (unknown.length > 0) return "확인하지 못했습니다";
   if (verdict === "exists") return "이미 있습니다";
-  if (verdict === "similar") return "똑같은 건 없고, 비슷한 건 있습니다";
-  // Korean ideas are also matched by meaning against every brand; abroad only by these answers.
-  return place === "ko" || missing.length === 0 ? "똑같은 건 없습니다" : "똑같은 건 찾지 못했습니다";
+  if (verdict === "similar") return "똑같은 건 찾지 못했고, 비슷한 건 있습니다";
+  return "똑같은 건 찾지 못했습니다";
 }
 
 export const fillOf = ({ verdict, unknown }: PlaceFinding) => (unknown.length > 0 ? null : FILL[verdict]);
@@ -54,7 +54,7 @@ function Row({ mark, title, state, children }: { mark: ReactNode; title: string;
         {mark}
         <h2>
           <span className="block text-2xl leading-9 font-bold">{title}</span>
-          <span className="block">{state}</span>
+          <span className="block text-balance">{state}</span>
         </h2>
       </div>
       <div className="min-w-0">{children}</div>
@@ -106,7 +106,7 @@ export function Place({
     <Row
       mark={<Mark fill={fillOf(finding)} />}
       title={PLACES[place].name}
-      state={verdictText(place, finding)}
+      state={verdictText(finding)}
     >
       {rated ? (
         <ul className="group-has-[details[open]]/place:hidden">

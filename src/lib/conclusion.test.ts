@@ -16,10 +16,18 @@ test("taken in Korea: whether one brand owns it decides the advice", () => {
 });
 
 test("abroad counts only when Korea has nothing the same", () => {
-  assert.equal(say("none", [at("북미", "exists"), at("일본", "exists")]).title, "북미와 일본에는 있고, 한국에는 똑같은 게 없습니다");
-  assert.equal(say("similar", [at("북미", "none"), at("일본", "exists")]).title, "일본에는 있고, 한국에는 똑같은 게 없습니다");
+  assert.equal(say("none", [at("북미", "exists"), at("일본", "exists")]).title, "북미와 일본에는 있고, 한국에서는 찾지 못했습니다");
+  assert.equal(say("similar", [at("북미", "none"), at("일본", "exists")]).title, "일본에는 있고, 한국에서는 찾지 못했습니다");
   assert.equal(say("none", [at("북미", "none"), at("일본", "similar")]).title, "한국, 북미, 일본 모두 똑같은 건 찾지 못했습니다");
-  assert.equal(say("none").title, "한국에는 똑같은 게 없습니다");
+  assert.equal(say("none").title, "한국에서 똑같은 건 찾지 못했습니다");
+});
+
+test("what was not found is never said not to exist", () => {
+  for (const korea of ["none", "similar"] as const) {
+    for (const abroad of [[], [at("북미", "none")], [at("북미", "exists")]]) {
+      assert.match(say(korea, abroad).title, /찾지 못했습니다$/);
+    }
+  }
 });
 
 test("particles follow the last sound", () => {

@@ -45,21 +45,21 @@ export function conclude({
   const there = abroad.filter((f) => f.verdict === "exists").map((f) => f.place);
   if (there.length > 0) {
     return {
-      title: `${listed(there)}에는 있고, 한국에는 똑같은 게 없습니다`,
+      title: `${listed(there)}에는 있고, 한국에서는 찾지 못했습니다`,
       text: "해외 브랜드가 어떻게 팔고 있는지 먼저 보고, 한국에 들여올 수 있을지 따져 보세요.",
     };
   }
   if (korea === "similar") {
     return {
-      title: "똑같은 건 아직 없습니다",
+      title: "똑같은 건 찾지 못했습니다",
       text: `비슷한 브랜드와 정말 다른지 확인하세요.${canChange ? " 다른 점이 작다면 아래에서 바꿔 보세요." : ""}`,
     };
   }
   return {
     title:
       abroad.length === 0
-        ? "한국에는 똑같은 게 없습니다"
+        ? "한국에서 똑같은 건 찾지 못했습니다"
         : `${["한국", ...abroad.map((f) => f.place)].join(", ")} 모두 똑같은 건 찾지 못했습니다`,
-    text: "아무도 안 한 것일 수도, 찾는 사람이 없는 것일 수도 있습니다. 살 사람이 있는지부터 확인하세요.",
+    text: "GenRank 자료에 빠진 것일 수도, 아직 아무도 안 한 것일 수도 있습니다. 포털에서 한 번 더 찾아보고, 살 사람이 있는지 확인하세요.",
   };
 }
