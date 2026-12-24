@@ -1,4 +1,5 @@
 import "server-only";
+import { markAll, marker, unmark, untranslated, type AbroadLanguage } from "./abroad";
 import {
   compareBrands,
   findOpenQuestions,
@@ -32,7 +33,7 @@ import {
   vocabularyOf,
   type Understanding,
 } from "./idea";
-import { describeAll, scoreBrands, segments, splitBrands } from "./score";
+import { describeAll, scoreBrands, segments, splitBrands, weigh, weighByMarket } from "./score";
 
 export async function searchIdea(typed: string) {
   const failures: unknown[] = [];
@@ -95,6 +96,13 @@ export async function searchIdea(typed: string) {
   return { ...found, incomplete: failures.length > 0 };
 }
 
+/** The features no question mentions; 무선 펜슬 goes missing whole when nobody asks about 펜슬. */
+function unasked({ features, object }: Understanding, questions: string[]): string[] {
+  const missing = features.filter((f) => !questions.some((q) => says(q, f)));
+  if (!object || !missing.includes(object.head)) return missing;
+  return [object.phrase, ...missing.filter((f) => !object.words.includes(f))];
+}
+
 /** Weighs every brand GenRank knows in a market against the idea. */
 export async function weighMarket(
   idea: string,
@@ -104,7 +112,7 @@ export async function weighMarket(
 ) {
   if (!category) {
     const brands = scoreBrands(understanding, null, [], entities, new Map());
-    return { ...splitBrands(brands, understanding), segments: [], market: null, missing: [] };
+    return { ...splitBrands(brands, understanding), weights: weigh(understanding), segments: [], market: null, missing: [] as string[] };
   }
   const [ranking, { questions }] = await Promise.all([
     getRankings("ko", category.key, 100),
@@ -114,17 +122,20 @@ export async function weighMarket(
   const { results } = slugs.length ? await getQuestionResults("ko", slugs) : { results: [] };
   const ordered = slugs.flatMap((slug) => results.find((r) => r.question.slug === slug) ?? []);
 
+  const weights = weighByMarket(understanding, questions.map((q) => q.text));
   const brands = scoreBrands(
     understanding,
     category,
     ranking.rankings,
     entities,
     describeAll(ordered),
+    weights,
   );
   return {
     ...splitBrands(brands, understanding),
+    weights,
     /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
-    missing: understanding.features.filter((f) => !questions.some((q) => says(q.text, f))),
+    missing: unasked(understanding, questions.map((q) => q.text)),
     segments: segments(ordered),
     market: {
       total: ranking.total,
@@ -132,6 +143,47 @@ export async function weighMarket(
       questions: ordered.length,
       answers: ordered.reduce((n, r) => n + r.responses.filter((a) => a.response_text).length, 0),
     },
+  };
+}
+
+/**
+ * The same market in North America or Japan; null when GenRank has no brands there.
+ * Costs up to seven calls, so it runs only when asked for.
+ */
+export async function weighAbroad(
+  idea: string,
+  understanding: Understanding,
+  category: CategoryRef,
+  language: AbroadLanguage,
+) {
+  const local = (await getCategories(language)).categories.find((c) => c.key === category.key);
+  if (!local || local.brands === 0) return null;
+  const [ranking, { questions }] = await Promise.all([
+    getRankings(language, category.key, 100),
+    getQuestions(language, category.key),
+  ]);
+  const mark = marker(understanding.keywords, language);
+  const marked = questions.map((q) => ({ ...q, text: mark(q.text) }));
+  const slugs = pickQuestions(idea, marked, 5).picked.map((p) => p.slug);
+  const { results } = slugs.length
+    ? await getQuestionResults(language, slugs)
+    : { results: [] };
+  const brands = scoreBrands(
+    understanding,
+    category,
+    ranking.rankings.map((r) => ({ ...r, name: mark(r.name) })),
+    [],
+    markAll(describeAll(results), mark),
+    weighByMarket(understanding, marked.map((q) => q.text)),
+  ).map((b) => ({
+    ...b,
+    name: unmark(b.name),
+    quote: b.quote && { ...b.quote, text: unmark(b.quote.text) },
+  }));
+  return {
+    ...splitBrands(brands, understanding),
+    unknown: untranslated(understanding, category, language),
+    week: ranking.week_start,
   };
 }
 

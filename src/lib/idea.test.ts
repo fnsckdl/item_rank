@@ -135,3 +135,39 @@ test("spacing does not matter", () => {
   assert.equal(guessSplit("접는우산"), "접는 우산");
   assert.equal(guessSplit("커피"), null);
 });
+
+test("a business is its job and the object, never the word 업체", () => {
+  for (const idea of [
+    "펜슬을 수리해주는 업체", "펜슬을 수리해준느 업체", "펜슬을 수리해 주는 업체", "펜슬 고쳐주는 곳",
+    "펜슬 수리 서비스", "펜슬 수리 센터",
+  ]) {
+    const u = understand(idea);
+    assert.deepEqual([u.core, u.features, u.isJob, u.isProduct], ["수리", ["펜슬"], true, true], idea);
+  }
+  assert.equal(understand("신발을 세탁해주는 가게").core, "세탁");
+  assert.equal(understand("이사 도와주는 회사").core, "이사");
+  assert.equal(understand("수제 버거 가게").core, "버거");
+  assert.equal(understand("노트북 수리 앱").isJob, false);
+  assert.equal(respace("펜슬수리업체", vocabularyOf([ref("전자기기 수리업체")])), "펜슬 수리 업체");
+});
+
+test("a repairer competes with repairers, not with every kind of 업체", () => {
+  const list = ["판금도색 업체", "가전 및 전자기기 수리업체", "펜 및 필기구"].map((n) => category(n, 0));
+  const idea = "펜슬을 수리해준느 업체";
+  assert.deepEqual(
+    rankCategories(matchNames(extractKeywords(idea), list), [], idea).map((c) => c.key),
+    ["가전 및 전자기기 수리업체", "펜 및 필기구"],
+  );
+});
+
+test("a particle never stays on half of a split word", () => {
+  const words = vocabularyOf([ref("노트"), ref("여행 가방")]);
+  assert.equal(understand(respace("삼성 노트북을 수리해주는 업체", words)).object?.phrase, "삼성 노트북");
+  assert.equal(understand(respace("무선펜슬을수리해주는업체", words)).object?.phrase, "무선 펜슬");
+});
+
+test("휴지 belongs with 화장지, not with 물티슈", () => {
+  const list = ["기저귀 및 물티슈", "화장지 및 키친타월"].map((n) => category(n, 0));
+  const idea = "물에 안 젖는 휴지";
+  assert.deepEqual(rankCategories(matchNames(extractKeywords(idea), list), [], idea).map((c) => c.key), ["화장지 및 키친타월"]);
+});

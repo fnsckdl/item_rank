@@ -1,26 +1,95 @@
 import { describeBrand, says, shorten } from "./analysis.ts";
 import type { CategoryRef, Entity, QuestionResult, Ranking } from "./genrank";
-import { isMarketOf, twistsOf, type Understanding } from "./idea.ts";
+import { compact, isMarketOf, twistsOf, type Understanding } from "./idea.ts";
+import { negationOf, reverses } from "./negation.ts";
+
+export interface Weight {
+  word: string;
+  weight: number;
+}
 
 /** The core of an idea decides its competitors; the features tell how close they are. */
 export const CORE_WEIGHT = 70;
 
-export function weigh({ core, features }: Understanding): { word: string; weight: number }[] {
+/** Within "무선 펜슬", 펜슬 says what it is and 무선 only which kind. */
+function spread({ core, features, object }: Understanding, jobWeight: number): Weight[] {
+  const kinds = object!.words.length - 1;
+  const manners = features.length - object!.words.length; // 출장 is part of the job
+  const head = kinds > 0 ? 0.7 : 1;
+  const job = manners > 0 ? 0.7 : 1;
+  const weightOf = (word: string) => {
+    if (word === object!.head) return (100 - jobWeight) * head;
+    if (object!.words.includes(word)) return ((100 - jobWeight) * (1 - head)) / kinds;
+    return (jobWeight * (1 - job)) / manners;
+  };
+  return [
+    { word: core!, weight: jobWeight * job },
+    ...features.map((word) => ({ word, weight: weightOf(word) })),
+  ];
+}
+
+/** Fixed weights, for deciding whether a brand covers the idea at all. */
+export function weigh(understanding: Understanding): Weight[] {
+  const { core, features, object } = understanding;
   if (!core) return [];
   if (features.length === 0) return [{ word: core, weight: 100 }];
+  if (object) return spread(understanding, 45);
   const each = (100 - CORE_WEIGHT) / features.length;
   return [{ word: core, weight: CORE_WEIGHT }, ...features.map((word) => ({ word, weight: each }))];
+}
+
+/**
+ * Weights for how well a brand fits, read from the questions people ask in the market.
+ * A feature many ask about (무선 for earphones) tells brands apart less than a rare one
+ * (강아지똥 for coffee), so it weighs less. The core of a product never drops below half.
+ * For a job it is the other way round: everyone in a repair market repairs, so what
+ * they repair tells them apart.
+ */
+export function weighByMarket(understanding: Understanding, questions: string[]): Weight[] {
+  const { core, features, object } = understanding;
+  if (!core || features.length === 0 || questions.length === 0) return weigh(understanding);
+  const shareOf = (word: string) => questions.filter((q) => says(q, word)).length / questions.length;
+  if (object) return spread(understanding, 100 / (2.1 + 0.5 * (1 - Math.sqrt(shareOf(object.head)))));
+  const at = understanding.keywords.indexOf(core);
+  const pulls = features.map((f) => {
+    // A word next to the core describes it; one further off describes it less directly.
+    const distance = Math.abs(at - understanding.keywords.indexOf(f));
+    return (0.25 + 0.5 * (1 - Math.sqrt(shareOf(f)))) / Math.sqrt(features.length * distance);
+  });
+  const sum = pulls.reduce((a, b) => a + b, 0);
+  const total = Math.min(sum, 1);
+  return [
+    { word: core, weight: 100 / (1 + total) },
+    ...features.map((word, i) => ({ word, weight: ((pulls[i] / sum) * total * 100) / (1 + total) })),
+  ];
+}
+
+/** The weights as the sentence reads: "무선 펜슬" is one thing, not two words. */
+export function readAs({ core, object }: Understanding, weights: Weight[]) {
+  const rest = weights.filter((w) => w.word !== core && !object?.words.includes(w.word));
+  const inObject = weights.filter((w) => object?.words.includes(w.word));
+  return [
+    ...(object
+      ? [{ role: "대상", word: object.phrase, weight: inObject.reduce((n, w) => n + w.weight, 0) }]
+      : []),
+    ...weights.filter((w) => w.word === core).map((w) => ({ role: object ? "하는 일" : "핵심", ...w })),
+    ...rest.map((w) => ({ role: object ? "방식" : "특징", ...w })),
+  ];
 }
 
 export interface ScoredBrand {
   id: string;
   name: string;
-  /** 0 to 100: how much of the idea this brand already covers. */
+  /** 0 to 100: how much of the idea this brand covers, each word counted as said or not. */
   score: number;
+  /** 0 to 100: the same, but by how often and how clearly AI ties the brand to each word. */
+  fit: number;
   rank: number | null;
   /** How often AI names it for questions like this idea, weighted by how alike they are. */
   strength: number;
   matched: string[];
+  /** Whether every feature is tied to the core, rather than said somewhere else. */
+  bond: "together" | "near" | "apart";
   quote: { text: string; model: string } | null;
 }
 
@@ -45,6 +114,7 @@ const OPPOSITES: [string[], string[]][] = [
 /** Whether a text is about the opposite of a feature and never about the feature. */
 export function contradicts(text: string, features: string[]): boolean {
   return features.some((f) =>
+    reverses(text, f) ||
     OPPOSITES.flatMap(([a, b]) => [[a, b], [b, a]]).some(
       ([mine, theirs]) =>
         mine.some((w) => f.includes(w)) &&
@@ -53,6 +123,26 @@ export function contradicts(text: string, features: string[]): boolean {
     ),
   );
 }
+
+const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+|(?<=[。！？])\s*/);
+
+/**
+ * How closely a brand's texts tie a feature to the core. "노트북 수리" in one sentence is
+ * the idea; 노트북 here and 수리 there may be about two different things.
+ */
+export function bond(
+  feature: string,
+  core: string,
+  brand: { own: string; texts: string[]; questions: string[] },
+  inCoreMarket: boolean,
+): "together" | "near" | "apart" {
+  const both = (text: string) => says(text, feature) && says(text, core);
+  if (both(brand.own) || (inCoreMarket && says(brand.own, feature))) return "together";
+  if (brand.questions.some(both) || brand.texts.flatMap(sentencesOf).some(both)) return "together";
+  // An answer in the market of the core is about the core even when it does not say so.
+  return brand.texts.some((t) => both(t) || (inCoreMarket && says(t, feature))) ? "near" : "apart";
+}
+const BOND = { together: 1, near: 0.75, apart: 0.4 };
 
 /** Everything the AI answers of a market say about each brand. */
 export function describeAll(results: QuestionResult[]): Map<string, Described> {
@@ -87,7 +177,7 @@ export function describeAll(results: QuestionResult[]): Map<string, Described> {
 
 /** Starts a description at the sentence that shows the feature, if one does. */
 function focusOn(text: string, features: string[]): string {
-  const sentences = text.split(/(?<=[.!?])\s+/);
+  const sentences = sentencesOf(text);
   const at = sentences.findIndex((s) => features.some((f) => says(s, f)));
   return at > 0 ? sentences.slice(at).join(" ") : text;
 }
@@ -98,8 +188,9 @@ export function scoreBrands(
   rankings: Ranking[],
   entities: Entity[],
   described: Map<string, Described>,
+  marketWeights: Weight[] = weigh(understanding),
 ): ScoredBrand[] {
-  const { core, features } = understanding;
+  const { core, features, object } = understanding;
   const weights = weigh(understanding);
   const ranks = new Map(rankings.map((r) => [r.id, r.rank]));
   const names = new Map<string, string>([
@@ -109,9 +200,19 @@ export function scoreBrands(
   ]);
   const found = new Map(entities.map((e) => [e.id, e]));
   const coreMarket = Boolean(category && core && isMarketOf(category, core));
+  // In the market of the core, every question is about the core.
+  const mentionsFor = (d: Described | undefined, word: string) =>
+    (d?.questions ?? [])
+      .filter((q) => (word === core && coreMarket) || says(q.text, word))
+      .reduce((n, q) => n + q.mentions, 0);
+  const most = new Map(
+    weights.map(({ word }) => [word, Math.max(1, ...[...described.values()].map((d) => mentionsFor(d, word)))]),
+  );
 
   return [...names]
     .flatMap(([id, name]): ScoredBrand[] => {
+      // "무선 이어폰" listed as a brand is the idea itself, not a competitor.
+      if (compact(name) === compact(understanding.keywords.join(""))) return [];
       const texts = described.get(id)?.texts ?? [];
       const entity = found.get(id);
       const own = [name, ...(entity?.categories.map((c) => c.name_ko) ?? [])].join(" ");
@@ -125,18 +226,41 @@ export function scoreBrands(
       if (contradicts(all, features)) return [];
       const inMarket = ranks.has(id) || described.has(id);
 
+      // 0 to 1: named often in questions about the word, described with it, or called by it.
+      const evidence = (word: string) => {
+        const asked = Math.sqrt(mentionsFor(described.get(id), word) / most.get(word)!);
+        const told = texts.filter((t) => says(t.text, word)).length;
+        return 1 - (1 - 0.8 * asked) * (1 - (0.7 * told) / (told + 1)) * (says(own, word) ? 0.75 : 1); // a name is only a claim
+      };
+
       let score = 0;
+      let fit = 0;
       const matched: string[] = [];
-      for (const { word, weight } of weights) {
+      let weakest: ScoredBrand["bond"] = "together";
+      for (const [i, { word, weight }] of weights.entries()) {
+        const share = marketWeights[i].weight;
         if (says(all, word) || (word === core && inMarket && coreMarket)) {
           score += weight;
+          let tie: ScoredBrand["bond"] = "together";
+          if (core && word !== core) {
+            const said = { own, texts: texts.map((t) => t.text), questions: questions.map((q) => q.text) };
+            // 무선 must describe the 펜슬, and the 펜슬 must be what is repaired.
+            const describes = object && object.words.includes(word) && word !== object.head;
+            tie = describes
+              ? bond(word, object.head, said, false)
+              : bond(word, core, said, inMarket && coreMarket);
+            if (BOND[tie] < BOND[weakest]) weakest = tie;
+          }
+          fit += share * (0.5 + 0.5 * evidence(word)) * BOND[tie];
           matched.push(word);
         } else if (word === core && inMarket) {
+          fit += share * 0.4;
           score += weight * 0.6; // a neighbouring market: 병원 예약 앱 for 치과 예약
-        } else if (word !== core) {
+        } else if (word !== core && !negationOf(word)) {
           const related = twistsOf([word]).find((t) => t.length > 1 && all.includes(t));
           if (related) {
             score += weight / 2;
+            fit += share * 0.35;
             matched.push(related);
           }
         }
@@ -145,7 +269,10 @@ export function scoreBrands(
         // Closeness in meaning to the whole sentence. For a product it must be the
         // same kind of thing: 쌀 과자 is close to 쌀로 만든 빵 but is not bread.
         const sameKind = !understanding.isProduct || (core !== null && matched.includes(core));
-        if (sameKind) score = Math.max(score, entity.match.score * 100);
+        if (sameKind) {
+          score = Math.max(score, entity.match.score * 100);
+          fit = Math.max(fit, entity.match.score * 100);
+        }
       }
 
       const telling = (t: string) =>
@@ -157,9 +284,11 @@ export function scoreBrands(
         id,
         name,
         score: Math.round(score),
+        fit: Math.round(fit),
         rank: ranks.get(id) ?? null,
         strength,
         matched,
+        bond: weakest,
         quote: best && { text: shorten(focusOn(best.text, features), 110), model: best.model },
       }];
     })
@@ -169,18 +298,21 @@ export function scoreBrands(
 /** Splits what covers some of the twist from what only shares the market. */
 export function splitBrands(brands: ScoredBrand[], { features, isProduct }: Understanding) {
   const bar = features.length === 0 ? 100 : isProduct ? CORE_WEIGHT + 1 : 60;
-  const close = brands.filter((b) => b.score >= bar).slice(0, 10);
-  const ids = new Set(close.map((b) => b.id));
+  const covering = brands.filter((b) => b.score >= bar);
+  const close = [...covering].sort((a, b) => b.fit - a.fit).slice(0, 10);
+  const ids = new Set(covering.map((b) => b.id));
   // Most earphones are wireless without saying so: for 유선, only proof counts.
   const needsProof = features.some((f) => f.includes("유선"));
   const rivals = (needsProof ? [] : brands)
     .filter((b) => (b.rank !== null || b.strength > 0) && !ids.has(b.id))
     .sort((a, b) => b.strength - a.strength || (a.rank ?? 999) - (b.rank ?? 999))
     .slice(0, 10);
-  const top = close[0];
   // GenRank's meaning match rarely passes 80, so 70 already means the same service.
-  const same = top && (top.score >= 95 || (!isProduct && top.score >= 70 && top.matched.length > 0));
-  const verdict: Verdict = same ? "exists" : top ? "similar" : "none";
+  const same = covering.some(
+    (b) =>
+      (b.score >= 95 && b.bond !== "apart") || (!isProduct && b.score >= 70 && b.matched.length > 0),
+  );
+  const verdict: Verdict = same ? "exists" : covering.length > 0 ? "similar" : "none";
   return { close, rivals, verdict };
 }
 

@@ -16,7 +16,7 @@ const EXAMPLES = [
 type SearchParams = PageProps<"/">["searchParams"];
 
 async function Search({ searchParams }: { searchParams: SearchParams }) {
-  const { q, c, detail } = await searchParams;
+  const { q, c, detail, abroad } = await searchParams;
   const idea = normalizeIdea(q);
   return (
     <>
@@ -32,6 +32,7 @@ async function Search({ searchParams }: { searchParams: SearchParams }) {
               original={idea}
               categoryKey={typeof c === "string" ? c : undefined}
               detail={detail === "1"}
+              abroad={abroad === "1"}
             />
           </Suspense>
         ) : (
@@ -59,6 +60,10 @@ async function Search({ searchParams }: { searchParams: SearchParams }) {
                 <li>
                   <strong>앱이나 서비스는 하는 일을 적으세요.</strong> &lsquo;영어 앱&rsquo;보다
                   &lsquo;영어 회화를 연습하는 앱&rsquo;이 좋습니다.
+                </li>
+                <li>
+                  <strong>업체나 가게는 대상과 하는 일을 적으세요.</strong> 예: 노트북 수리 업체, 신발
+                  세탁 가게
                 </li>
                 <li>띄어쓰기는 신경 쓰지 않아도 됩니다.</li>
               </ul>

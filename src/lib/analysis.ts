@@ -1,5 +1,6 @@
 import type { Citations, Question, QuestionResult } from "./genrank";
 import { compact, extractKeywords } from "./idea.ts";
+import { negationOf } from "./negation.ts";
 
 // Points a service can be told apart by, read from the wording of AI answers.
 // The third item, when given, is the stricter pattern for answers.
@@ -24,6 +25,8 @@ const TRAITS: [string, RegExp, RegExp?][] = [
 const ideaTraitsOf = (text: string) => TRAITS.filter(([, re]) => re.test(text)).map(([name]) => name);
 /** Whether a text says a word of the idea; "비교해 보세요" is advice, not a comparison service. */
 export function says(text: string, word: string): boolean {
+  const negation = negationOf(word);
+  if (negation) return negation.said.test(text);
   const strict = word === "비교" ? TRAITS.find(([name]) => name === word)?.[2] : undefined;
   return strict ? strict.test(text) : compact(text).includes(compact(word));
 }
@@ -43,7 +46,7 @@ export function pickQuestions(idea: string, questions: Question[], limit = 8) {
   const keywords = extractKeywords(idea);
   const scored = questions
     .filter((q) => q.status === "active")
-    .map((q) => ({ q, hits: keywords.filter((k) => compact(q.text).includes(compact(k))).length }))
+    .map((q) => ({ q, hits: keywords.filter((k) => says(q.text, k)).length }))
     .sort((a, b) => b.hits - a.hits || (b.q.rank?.score ?? 0) - (a.q.rank?.score ?? 0));
   return {
     picked: scored.slice(0, limit).map(({ q }) => ({ slug: q.slug, interest: interestOf(q) })),
@@ -66,6 +69,7 @@ function clean(markdown: string): string {
     .replace(/\[\d+(?:,\s*\d+)*\]/g, "")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/^[\s>#*•-]*(?:\d+\.\s+)?/gm, "")
+    .replace(/\\(?=[^\w\s])/g, "") // markdown escapes: drop\-offs
     .replace(/[*_`|#]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -74,7 +78,12 @@ function clean(markdown: string): string {
 /** What one answer says about one brand, or "" when it only lists the name. */
 export function describeBrand(answer: string, name: string, otherNames: string[]): string {
   const target = nameMatcher(name);
-  const others = otherNames.filter((n) => !target.test(n)).map(nameMatcher);
+  // Answers drop the maker: "Apple AirPods Pro 3" is also "AirPods Pro 3".
+  const others = otherNames
+    .filter((n) => !target.test(n))
+    .flatMap((n) => (n.split(" ").length >= 3 ? [n, n.slice(n.indexOf(" ") + 1)] : [n]))
+    .filter((n) => !target.test(n))
+    .map(nameMatcher);
   const mentionsOther = (line: string) => others.some((re) => re.test(line));
   const lines = answer.split("\n").filter((l) => l.trim() && !/^[\s|:-]+$/.test(l));
 
@@ -84,7 +93,7 @@ export function describeBrand(answer: string, name: string, otherNames: string[]
     const text = clean(lines[i]);
     if (mentionsOther(lines[i])) {
       // A line about several brands: keep the sentences about this one alone.
-      parts.push(...text.split(/(?<=[.!?])\s+/).filter((s) => target.test(s) && !mentionsOther(s)));
+      parts.push(...text.split(/(?<=[.!?])\s+|(?<=[。！？])/).filter((s) => target.test(s) && !mentionsOther(s)));
       continue;
     }
     if (text.length >= name.length + 20) parts.push(text);
@@ -106,6 +115,9 @@ export function shorten(text: string, max = 170): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("다."), cut.lastIndexOf("요."));
+  const full = cut.lastIndexOf("。"); // Japanese puts no space after it
+  if (full > max / 3) return cut.slice(0, full + 1);
+  if (!cut.includes(" ")) return `${cut}…`;
   return end > max / 3 ? cut.slice(0, end + 2).trim() : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
 

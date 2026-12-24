@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { CategoryRef, Entity, Ranking } from "./genrank.ts";
 import { understand } from "./idea.ts";
-import { contradicts, scoreBrands, splitBrands, weigh, type Described } from "./score.ts";
+import { bond, contradicts, readAs, scoreBrands, splitBrands, weigh, weighByMarket, type Described } from "./score.ts";
 
 const market = (name_ko: string): CategoryRef => ({ key: name_ko, name_ko, name_en: "", name_ja: null, level: 3 });
 const ranked = (...names: string[]): Ranking[] =>
@@ -65,4 +65,72 @@ test("the opposite of the idea is no rival", () => {
   assert.deepEqual(unsure.rivals, []);
   assert.equal(contradicts("유선과 무선을 모두 지원", ["유선"]), false);
   assert.equal(contradicts("블루투스 이어폰", ["무선"]), false);
+});
+
+test("a feature weighs less the more a market asks about it", () => {
+  const u = understand("무선 이어폰");
+  const weightOf = (questions: string[]) => weighByMarket(u, questions)[1].weight;
+  const rare = weightOf(["이어폰 추천", "좋은 이어폰", "싼 이어폰"]);
+  const common = weightOf(["무선 이어폰 추천", "무선 이어폰", "싼 이어폰"]);
+  assert.ok(rare > common && rare < 50);
+  const many = weighByMarket(understand("제주 비건 수제 커피"), ["커피 추천"]);
+  assert.ok(many[0].weight >= 50);
+  assert.equal(Math.round(many.reduce((n, w) => n + w.weight, 0)), 100);
+});
+
+test("brands that all cover the idea still differ by how often AI names them", () => {
+  const q = "무선 이어폰 추천해 줘";
+  const r = run("무선 이어폰", "이어폰", ["C", "B", "A"], [asked("A", q, 40), asked("B", q, 10), asked("C", q, 1)]);
+  assert.deepEqual(r.close.map((b) => b.name), ["A", "B", "C"]);
+  assert.equal(new Set(r.close.map((b) => b.fit)).size, 3);
+  assert.ok(r.close.every((b) => b.fit >= 50 && b.fit <= 100));
+});
+
+test("words said together count more than words said apart", () => {
+  const of = (texts: string[]) => bond("노트북", "수리", { own: "", texts, questions: [] }, false);
+  assert.equal(of(["노트북 수리를 잘합니다."]), "together");
+  assert.equal(of(["노트북을 팝니다. 수리도 합니다."]), "near");
+  assert.equal(of(["노트북을 팝니다.", "가전 수리를 합니다."]), "apart");
+  const r = run("노트북 수리 업체", "수리업체", ["B", "A"], [
+    said("A", "노트북 수리를 맡길 수 있습니다."),
+    said("B", "노트북을 사고팝니다. 가전 수리 업체도 찾을 수 있습니다."),
+  ]);
+  assert.deepEqual(r.close.map((b) => b.name), ["A", "B"]);
+  assert.ok(r.close[0].fit > r.close[1].fit);
+});
+
+test("a name full of the right words does not beat a brand AI keeps naming", () => {
+  const q = "무선 이어폰 추천해 줘";
+  const r = run("무선 이어폰", "이어폰", [], [asked("펩시 무선 이어폰", q, 1), asked("버즈", q, 30), asked("무선 이어폰", q, 9)]);
+  assert.deepEqual(r.close.map((b) => b.name), ["버즈", "펩시 무선 이어폰"]);
+});
+
+test("무선 펜슬 is one thing being repaired, and outweighs the repairing", () => {
+  const u = understand("무선 펜슬을 수리해주는 업체");
+  assert.deepEqual([u.core, u.object?.phrase, u.object?.head], ["수리", "무선 펜슬", "펜슬"]);
+  for (const questions of [["수리 업체 추천"], ["펜슬 수리 업체 추천"]]) {
+    const rows = readAs(u, weighByMarket(u, questions));
+    assert.deepEqual(rows.map((r) => [r.role, r.word]), [["대상", "무선 펜슬"], ["하는 일", "수리"]]);
+    assert.ok(rows[0].weight > rows[1].weight);
+    assert.equal(Math.round(rows[0].weight + rows[1].weight), 100);
+  }
+  assert.equal(understand("노트북 출장 수리 업체").object?.phrase, "노트북");
+});
+
+test("무선 counts only when it describes the 펜슬", () => {
+  const r = run("무선 펜슬을 수리해주는 업체", "수리업체", ["A", "B", "C"], [
+    said("A", "무선 펜슬 수리를 합니다."),
+    said("B", "펜슬 수리를 합니다."),
+    said("C", "무선 청소기 수리를 합니다."),
+  ]);
+  assert.deepEqual(r.close.map((b) => b.name), ["A", "B"]);
+  assert.ok(r.close[0].fit > r.close[1].fit);
+  assert.deepEqual(r.rivals.map((b) => b.name), ["C"]);
+});
+
+test("how the job is done takes its weight from the job, not from the object", () => {
+  const u = understand("노트북 출장 수리 업체");
+  const rows = readAs(u, weighByMarket(u, ["노트북 수리 업체 추천", "가전 수리"]));
+  assert.deepEqual(rows.map((r) => r.word), ["노트북", "수리", "출장"]);
+  assert.ok(rows[0].weight > rows[1].weight + rows[2].weight);
 });

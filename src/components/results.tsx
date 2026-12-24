@@ -1,27 +1,31 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { readAs, type ScoredBrand, type Verdict, type Weight } from "@/lib/score";
 import type { Understanding } from "@/lib/idea";
-import { weigh, type ScoredBrand, type Verdict } from "@/lib/score";
 import { errorMessage, searchIdea, weighMarket } from "@/lib/search";
+import { Abroad } from "./abroad";
 import { Analysis } from "./analysis";
 import { Notice, Skeleton } from "./feedback";
 
 const VERDICTS: Record<Verdict, string> = {
   exists: "이미 있습니다",
-  similar: "똑같은 건 못 찾았지만, 비슷한 건 있습니다",
-  none: "GenRank 데이터에서는 찾지 못했습니다",
+  similar: "똑같은 건 없지만, 유사한 건 있습니다",
+  none: "똑같은 건 없습니다",
 };
 
-function Weights({ understanding }: { understanding: Understanding }) {
-  const weights = weigh(understanding);
+function Weights({ understanding, weights }: { understanding: Understanding; weights: Weight[] }) {
+  const rows = readAs(understanding, weights);
   if (weights.length === 0) return null;
   return (
     <div className="mt-5">
-      <h3 className="text-sm text-muted">이렇게 가중치를 두고 찾았습니다</h3>
+      <h3 className="text-sm text-muted">문장을 이렇게 읽고 가중치를 뒀습니다</h3>
       <ul className="mt-2 space-y-2">
-        {weights.map(({ word, weight }) => (
+        {rows.map(({ role, word, weight }) => (
           <li key={word} className="flex items-center gap-3">
-            <span className="w-28 shrink-0 font-semibold break-words">{word}</span>
+            <span className="w-36 shrink-0 break-words">
+              <span className="text-sm text-muted">{role}</span>{" "}
+              <span className="font-semibold">{word}</span>
+            </span>
             <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-line">
               <span className="block h-full bg-accent" style={{ width: `${weight}%` }} />
             </span>
@@ -39,11 +43,15 @@ function CloseBrand({ brand }: { brand: ScoredBrand }) {
       <div className="flex items-baseline justify-between gap-4">
         <h3 className="min-w-0 text-lg font-semibold break-words">{brand.name}</h3>
         <span className="shrink-0 font-semibold text-accent tabular-nums">
-          일치도 {brand.score}%
+          일치도 {brand.fit}%
         </span>
       </div>
       {brand.matched.length > 0 && (
-        <p className="text-muted">겹치는 단어: {brand.matched.join(", ")}</p>
+        <p className="text-muted">
+          겹치는 단어: {brand.matched.join(", ")}
+          {brand.matched.length > 1 &&
+            (brand.bond === "together" ? " (함께 언급됨)" : brand.bond === "apart" ? " (따로 언급됨)" : "")}
+        </p>
       )}
       {brand.quote && (
         <p className="mt-1">
@@ -59,11 +67,13 @@ export async function Results({
   original,
   categoryKey,
   detail,
+  abroad,
 }: {
   idea: string;
   original: string;
   categoryKey?: string;
   detail: boolean;
+  abroad: boolean;
 }) {
   let search, weighed;
   try {
@@ -79,8 +89,9 @@ export async function Results({
     return <Notice>{errorMessage(error)}</Notice>;
   }
   const { understanding, categories, incomplete } = search;
-  const { selected, verdict, close, rivals, segments, market, missing } = weighed;
-  const { features, isProduct } = understanding;
+  const { selected, verdict, close, rivals, weights, segments, market, missing } = weighed;
+  const { core, object } = understanding;
+  const substitute = close.length === 0 && object !== null && missing.includes(object.phrase);
 
   return (
     <div className="space-y-12">
@@ -103,20 +114,11 @@ export async function Results({
               입니다.
             </>
           ) : (
-            isProduct &&
-            features.length > 0 &&
-            market && (
-              <>
-                {missing.length > 0 ? (
-                  <>
-                    GenRank의 {selected?.name_ko} 분야에는 &lsquo;{missing.join(", ")}&rsquo;에 대한
-                    질문이 없어, 실제로 있는지는 이 데이터로 알 수 없습니다.
-                  </>
-                ) : (
-                  <>AI 답변 {market.answers}개에서 이 특징을 가진 브랜드를 찾지 못했습니다.</>
-                )}
-              </>
-            )
+            <>
+              GenRank에 등록된 브랜드 중에는 &lsquo;{object ? `${object.phrase} ${core}` : search.idea}
+              &rsquo;에 맞는 곳이 없습니다.
+              {rivals.length > 0 && selected && <> 대신 유사한 {selected.name_ko} 브랜드를 소개합니다.</>}
+            </>
           )}
         </p>
         {close.length > 0 && missing.length > 0 && market && (
@@ -125,10 +127,10 @@ export async function Results({
             AI 답변에서 언급된 것만 찾았습니다. 실제 경쟁사는 더 많을 수 있습니다.
           </p>
         )}
-        <Weights understanding={understanding} />
+        <Weights understanding={understanding} weights={weights} />
         <p className="mt-4 text-sm text-muted">
-          GenRank에 등록된 브랜드와 AI 답변만 확인한 결과입니다. 작은 가게나 해외 제품은 빠져 있을 수
-          있습니다.
+          한국 기준입니다. GenRank에 등록된 브랜드와 한국어 AI 답변만 확인했으니, 작은 가게나 해외
+          제품은 빠져 있을 수 있습니다.
         </p>
       </section>
 
@@ -137,6 +139,10 @@ export async function Results({
           <h2 id="close" className="text-2xl font-bold">
             {verdict === "exists" ? "직접 경쟁사" : "비슷한 브랜드"}
           </h2>
+          <p className="mt-2 text-muted">
+            일치도는 AI가 이 브랜드를 위 단어들과 얼마나 자주 연결했는지, 단어들이 한
+            문장에서 함께 나왔는지로 매깁니다.
+          </p>
           <ul className="mt-2 divide-y divide-line">
             {close.map((b) => (
               <CloseBrand key={b.id} brand={b} />
@@ -145,11 +151,54 @@ export async function Results({
         </section>
       )}
 
+      {selected &&
+        (abroad ? (
+          <section aria-labelledby="abroad">
+            <h2 id="abroad" className="text-2xl font-bold">
+              해외에는
+            </h2>
+            <div className="mt-4 space-y-10">
+              {(["en", "ja"] as const).map((language) => (
+                <Suspense
+                  key={`${selected.key}-${language}`}
+                  fallback={
+                    <Skeleton
+                      label={`${language === "en" ? "북미" : "일본"}에서 찾는 중입니다`}
+                      rows={3}
+                    />
+                  }
+                >
+                  <Abroad
+                    idea={search.idea}
+                    understanding={understanding}
+                    category={selected}
+                    language={language}
+                  />
+                </Suspense>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <Link
+            href={{
+              pathname: "/",
+              query: { q: original, c: selected.key, abroad: "1", ...(detail && { detail: "1" }) },
+            }}
+            scroll={false}
+            prefetch={false}
+            className="inline-block rounded-lg border border-line-strong px-4 py-3 font-semibold hover:border-accent"
+          >
+            해외에도 있는지 보기 (북미, 일본)
+          </Link>
+        ))}
+
       {selected && market ? (
         <>
           <section aria-labelledby="rivals">
             <h2 id="rivals" className="text-2xl font-bold">
-              {close.length > 0 ? "같은 시장의 다른 브랜드" : `${selected.name_ko} 시장의 기존 경쟁사`}
+              {close.length > 0 ? "같은 시장의 다른 브랜드" : substitute
+                  ? "유사한 브랜드"
+                  : `${selected.name_ko} 시장의 기존 경쟁사`}
             </h2>
             {categories.length > 1 && (
               <nav aria-label="다른 시장" className="mt-4 flex flex-wrap gap-2">
@@ -212,7 +261,7 @@ export async function Results({
             </Suspense>
           ) : (
             <Link
-              href={{ pathname: "/", query: { q: original, c: selected.key, detail: "1" } }}
+              href={{ pathname: "/", query: { q: original, c: selected.key, detail: "1", ...(abroad && { abroad: "1" }) } }}
               scroll={false}
               prefetch={false}
               className="inline-block rounded-lg border border-line-strong px-4 py-3 font-semibold hover:border-accent"
