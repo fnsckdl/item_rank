@@ -316,20 +316,3 @@ export function splitBrands(brands: ScoredBrand[], { features, isProduct }: Unde
   const verdict: Verdict = same ? "exists" : covering.length > 0 ? "similar" : "none";
   return { close, rivals, verdict };
 }
-
-/** How the market is already divided: each question people ask, with its leading brands. */
-export function segments(results: QuestionResult[], limit = 8) {
-  return results.slice(0, limit).flatMap((r) => {
-    const names = new Map(r.entities.map((e) => [e.id, e.name]));
-    const mentions = new Map<string, number>();
-    for (const c of r.cells_4w.cells) {
-      mentions.set(c.entity_id, (mentions.get(c.entity_id) ?? 0) + c.mentions);
-    }
-    const leaders = [...mentions]
-      .filter(([id, n]) => n > 0 && names.has(id))
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([id]) => names.get(id)!);
-    return leaders.length ? [{ slug: r.question.slug, text: r.question.text, leaders }] : [];
-  });
-}

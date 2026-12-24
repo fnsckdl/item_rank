@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Candidates } from "@/components/candidates";
 import { Notice, Skeleton } from "@/components/feedback";
 import { Results } from "@/components/results";
 import { SearchForm } from "@/components/search-form";
@@ -101,6 +102,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <Suspense fallback={<SearchForm />}>
         <Search searchParams={searchParams} />
       </Suspense>
+      <Candidates />
     </main>
   );
 }

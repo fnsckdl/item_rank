@@ -6,6 +6,7 @@ import { errorMessage, searchIdea, weighMarket } from "@/lib/search";
 import { Abroad } from "./abroad";
 import { Analysis } from "./analysis";
 import { Notice, Skeleton } from "./feedback";
+import { Variants } from "./variants";
 
 const VERDICTS: Record<Verdict, string> = {
   exists: "이미 있습니다",
@@ -89,7 +90,7 @@ export async function Results({
     return <Notice>{errorMessage(error)}</Notice>;
   }
   const { understanding, categories, incomplete } = search;
-  const { selected, verdict, close, rivals, weights, segments, market, missing } = weighed;
+  const { selected, verdict, close, rivals, weights, variants, market, missing } = weighed;
   const { core, object } = understanding;
   const substitute = close.length === 0 && object !== null && missing.includes(object.phrase);
 
@@ -149,6 +150,10 @@ export async function Results({
             ))}
           </ul>
         </section>
+      )}
+
+      {market && variants.length > 0 && (
+        <Variants variants={variants} exists={verdict === "exists"} week={market.week} />
       )}
 
       {selected &&
@@ -232,25 +237,6 @@ export async function Results({
               특징의 브랜드는 뺐습니다. 설명은 AI 답변에서 옮겼습니다. {market.week} 주간 기준.
             </p>
           </section>
-
-          {segments.length > 0 && (
-            <section aria-labelledby="segments">
-              <h2 id="segments" className="text-2xl font-bold">
-                사람들은 이런 것을 찾고 있습니다
-              </h2>
-              <p className="mt-2 text-muted">
-                이 시장에서 AI에게 묻는 질문과, 답변에 가장 자주 나오는 브랜드입니다.
-              </p>
-              <ul className="mt-2 divide-y divide-line">
-                {segments.map((s) => (
-                  <li key={s.slug} className="py-3">
-                    <h3 className="font-semibold">{s.text}</h3>
-                    <p className="text-muted">{s.leaders.join(", ")}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
           {detail ? (
             <Suspense

@@ -33,7 +33,8 @@ import {
   vocabularyOf,
   type Understanding,
 } from "./idea";
-import { describeAll, scoreBrands, segments, splitBrands, weigh, weighByMarket } from "./score";
+import { variantsOf } from "./variants";
+import { describeAll, scoreBrands, splitBrands, weigh, weighByMarket } from "./score";
 
 export async function searchIdea(typed: string) {
   const failures: unknown[] = [];
@@ -112,13 +113,14 @@ export async function weighMarket(
 ) {
   if (!category) {
     const brands = scoreBrands(understanding, null, [], entities, new Map());
-    return { ...splitBrands(brands, understanding), weights: weigh(understanding), segments: [], market: null, missing: [] as string[] };
+    return { ...splitBrands(brands, understanding), weights: weigh(understanding), variants: [], market: null, missing: [] as string[] };
   }
   const [ranking, { questions }] = await Promise.all([
     getRankings("ko", category.key, 100),
     getQuestions("ko", category.key),
   ]);
-  const slugs = pickQuestions(idea, questions).picked.map((p) => p.slug);
+  const { picked } = pickQuestions(idea, questions);
+  const slugs = picked.map((p) => p.slug);
   const { results } = slugs.length ? await getQuestionResults("ko", slugs) : { results: [] };
   const ordered = slugs.flatMap((slug) => results.find((r) => r.question.slug === slug) ?? []);
 
@@ -136,7 +138,7 @@ export async function weighMarket(
     weights,
     /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
     missing: unasked(understanding, questions.map((q) => q.text)),
-    segments: segments(ordered),
+    variants: variantsOf(understanding, ordered, new Map(picked.map((p) => [p.slug, p.interest]))),
     market: {
       total: ranking.total,
       week: ranking.week_start,
