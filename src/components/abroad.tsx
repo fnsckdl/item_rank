@@ -1,102 +1,114 @@
 import type { AbroadLanguage } from "@/lib/abroad";
+import { conclude, type Finding } from "@/lib/conclusion";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
-import { measuredIn } from "@/lib/links";
-import type { ScoredBrand } from "@/lib/score";
 import { errorMessage, weighAbroad } from "@/lib/search";
-import { Notice } from "./feedback";
+import { Changed } from "./changed";
+import { Actions } from "./changes";
 import { GenRankLink } from "./genrank-link";
+import { Place, PlacePending, PLACES } from "./place";
 
-const PLACES = {
-  en: { name: "북미", original: "영어" },
-  ja: { name: "일본", original: "일본어" },
-};
-
-function verdictOf(place: string, verdict: "exists" | "similar" | "none", unknown: boolean) {
-  if (unknown) return `${place}: 같은 게 있는지는 확인하지 못했습니다`;
-  if (verdict === "exists") return `${place}에는 이미 있습니다`;
-  if (verdict === "similar") return `${place}에는 똑같은 건 없지만, 유사한 건 있습니다`;
-  return `${place}에는 똑같은 건 없습니다`;
-}
-
-function Brand({ brand, language, rated }: { brand: ScoredBrand; language: AbroadLanguage; rated: boolean }) {
-  return (
-    <li className="py-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <h4 lang={language} className="min-w-0 text-lg font-semibold break-words">
-          <GenRankLink to="brand" slug={brand.slug} language={language}>
-            {brand.name}
-          </GenRankLink>
-        </h4>
-        {rated && (
-          <span className="shrink-0 font-semibold text-accent tabular-nums">일치도 {brand.fit}%</span>
-        )}
-      </div>
-      {brand.quote && (
-        <p lang={language} className="text-muted">
-          {brand.quote.text}
-        </p>
-      )}
-    </li>
-  );
-}
-
-export async function Abroad({
-  idea,
-  understanding,
-  category,
-  language,
-}: {
+export interface Asked {
   idea: string;
   understanding: Understanding;
   category: CategoryRef;
-  language: AbroadLanguage;
-}) {
-  const { name, original } = PLACES[language];
+}
+
+const LANGUAGES = ["en", "ja"] as const;
+
+const look = ({ idea, understanding, category }: Asked, language: AbroadLanguage) =>
+  weighAbroad(idea, understanding, category, language);
+
+/** The same as `look`, for the parts of the page that do without a place that failed. */
+const lookBoth = (asked: Asked) =>
+  Promise.all(
+    LANGUAGES.map(async (language) => ({
+      language,
+      found: await look(asked, language).catch(() => null),
+    })),
+  );
+
+export async function Abroad({ language, ...asked }: Asked & { language: AbroadLanguage }) {
+  const { category } = asked;
   let found;
   try {
-    found = await weighAbroad(idea, understanding, category, language);
+    found = await look(asked, language);
   } catch (error) {
     console.error(`GenRank search abroad failed (${language}):`, error);
     return (
-      <Notice>
-        {name}: {errorMessage(error)}
-      </Notice>
+      <PlacePending place={language} state="확인하지 못했습니다">
+        <p>{errorMessage(error)}</p>
+      </PlacePending>
     );
   }
   if (!found) {
     return (
-      <Notice>
-        {name}: GenRank에 {category.name_ko} 분야의 {name} 데이터가 없습니다.
-      </Notice>
+      <PlacePending place={language} state="확인하지 못했습니다">
+        <p>
+          GenRank에 {PLACES[language].name}의 {category.name_ko} 자료가 없습니다.
+        </p>
+      </PlacePending>
     );
   }
-  const { verdict, close, rivals, unknown, week } = found;
-  const rated = close.length > 0;
-  const brands = (rated ? close : rivals).slice(0, 5);
+  return <Place place={language} market={category} finding={found} />;
+}
+
+type Korea = Omit<Parameters<typeof conclude>[0], "abroad">;
+
+export function Conclusion({ abroad = [], ...korea }: Korea & { abroad?: Finding[] }) {
+  const { title, text } = conclude({ ...korea, abroad });
   return (
-    <div>
-      <h3 className="text-xl font-bold">{verdictOf(name, verdict, unknown.length > 0)}</h3>
-      {unknown.length > 0 && (
-        <p className="mt-1">
-          &lsquo;{unknown.join(", ")}&rsquo;의 {original} 단어를 몰라 빼고 찾았습니다.
-        </p>
-      )}
-      {!rated && brands.length > 0 && (
-        <p className="mt-1">대신 유사한 {category.name_ko} 브랜드를 소개합니다.</p>
-      )}
+    <>
+      <h2 className="text-2xl leading-snug font-bold text-balance sm:text-3xl">{title}</h2>
+      <p className="mt-2 text-lg">{text}</p>
+    </>
+  );
+}
+
+/** The conclusion once both places abroad have answered. */
+export async function ConclusionWithAbroad({ asked, ...korea }: Korea & { asked: Asked }) {
+  const abroad = (await lookBoth(asked)).flatMap(({ language, found }) =>
+    found && found.unknown.length === 0
+      ? [{ place: PLACES[language].name, verdict: found.verdict }]
+      : [],
+  );
+  return <Conclusion {...korea} abroad={abroad} />;
+}
+
+/** What people abroad ask AI for in this market and no Korean question does. */
+export async function AbroadDirections({ asked, original }: { asked: Asked; original: string }) {
+  const seen = new Set<string>();
+  const directions = (await lookBoth(asked))
+    .flatMap(({ language, found }) => (found?.directions ?? []).map((d) => ({ ...d, language })))
+    .filter((d) => !seen.has(d.word) && seen.add(d.word));
+  if (directions.length === 0) return null;
+  return (
+    <div className="mt-10">
+      <h3 className="text-xl font-bold">해외에서는 묻는데, 한국 질문에는 아직 없는 방향</h3>
       <ul className="mt-2 divide-y divide-line">
-        {brands.map((b) => (
-          <Brand key={b.id} brand={b} language={language} rated={rated} />
+        {directions.map((d) => (
+          <li
+            key={d.word}
+            className="grid grid-cols-[2.25rem_1fr] gap-x-4 gap-y-2 py-4 md:grid-cols-[2.25rem_1fr_auto]"
+          >
+            <span className="pt-1 text-sm text-muted">{PLACES[d.language].name}</span>
+            <div className="min-w-0">
+              <h4 className="text-lg font-semibold">
+                <Changed name={d.name} words={[d.word]} />
+              </h4>
+              <p lang={d.language} className="text-muted">
+                <GenRankLink to="question" slug={d.slug} language={d.language}>
+                  {d.question}
+                </GenRankLink>
+              </p>
+            </div>
+            <Actions
+              from={original}
+              candidate={{ name: d.name, place: PLACES[d.language].name }}
+            />
+          </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm text-muted">
-        설명은 {original} AI 답변 원문입니다. 근거:{" "}
-        <GenRankLink to="market" slug={category.key} language={language}>
-          GenRank {name} {category.name_ko} 순위
-        </GenRankLink>
-        , {measuredIn(week, language)}
-      </p>
     </div>
   );
 }

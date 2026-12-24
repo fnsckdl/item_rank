@@ -1,83 +1,94 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { readAs, type ScoredBrand, type Verdict, type Weight } from "@/lib/score";
+import { isSundayInKorea } from "@/lib/editions";
+import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
-import { measuredIn } from "@/lib/links";
+import { readAs, type Weight } from "@/lib/score";
 import { errorMessage, searchIdea, weighMarket } from "@/lib/search";
-import { Abroad } from "./abroad";
+import { Abroad, AbroadDirections, Conclusion, ConclusionWithAbroad } from "./abroad";
 import { Analysis } from "./analysis";
+import { Changes } from "./changes";
 import { Notice, Skeleton } from "./feedback";
-import { GenRankLink } from "./genrank-link";
-import { Variants } from "./variants";
+import { Tips } from "./help";
+import { Place, PlacePending } from "./place";
 
-const VERDICTS: Record<Verdict, string> = {
-  exists: "이미 있습니다",
-  similar: "똑같은 건 없지만, 유사한 건 있습니다",
-  none: "똑같은 건 없습니다",
-};
+const LOOKING = "찾는 중입니다";
+const BUTTON =
+  "inline-flex min-h-11 items-center rounded-sm border border-line-strong px-4 py-2 font-semibold hover:border-accent hover:text-accent";
 
-function Weights({ understanding, weights }: { understanding: Understanding; weights: Weight[] }) {
-  const rows = readAs(understanding, weights);
-  if (weights.length === 0) return null;
+/** What an answer page looks like before its answers are in. */
+export function ResultsPending() {
   return (
-    <div className="mt-5">
-      <h3 className="text-sm text-muted">문장을 이렇게 읽고 가중치를 뒀습니다</h3>
-      <ul className="mt-2 space-y-2">
-        {rows.map(({ role, word, weight }) => (
-          <li key={word} className="flex items-center gap-3">
-            <span className="w-36 shrink-0 break-words">
-              <span className="text-sm text-muted">{role}</span>{" "}
-              <span className="font-semibold">{word}</span>
-            </span>
-            <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-              <span className="block h-full bg-accent" style={{ width: `${weight}%` }} />
-            </span>
-            <span className="w-12 shrink-0 text-right tabular-nums">{Math.round(weight)}%</span>
-          </li>
-        ))}
-      </ul>
+    <div role="status" className="mt-8">
+      <PlacePending place="ko" state={LOOKING} />
+      <PlacePending place="en" state={LOOKING} />
+      <PlacePending place="ja" state={LOOKING} />
     </div>
   );
 }
 
-function CloseBrand({ brand }: { brand: ScoredBrand }) {
+/** How the sentence was read and where it was looked up, so a misreading shows at once. */
+function Reading({
+  understanding,
+  weights,
+  market,
+  others,
+  hrefOf,
+}: {
+  understanding: Understanding;
+  weights: Weight[];
+  market: CategoryRef;
+  others: CategoryRef[];
+  hrefOf: (key: string) => React.ComponentProps<typeof Link>["href"];
+}) {
   return (
-    <li className="py-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <h3 className="min-w-0 text-lg font-semibold break-words">
-          <GenRankLink to="brand" slug={brand.slug}>{brand.name}</GenRankLink>
-        </h3>
-        <span className="shrink-0 font-semibold text-accent tabular-nums">
-          일치도 {brand.fit}%
-        </span>
+    <dl className="mt-6 space-y-1">
+      <div className="flex gap-4">
+        <dt className="shrink-0 text-muted">읽은 방법</dt>
+        <dd className="flex flex-wrap gap-x-4">
+          {readAs(understanding, weights).map(({ role, word, weight }) => (
+            <span key={word}>
+              {role} <strong>{word}</strong> {Math.round(weight)}%
+            </span>
+          ))}
+        </dd>
       </div>
-      {brand.matched.length > 0 && (
-        <p className="text-muted">
-          겹치는 단어: {brand.matched.join(", ")}
-          {brand.matched.length > 1 &&
-            (brand.bond === "together" ? " (함께 언급됨)" : brand.bond === "apart" ? " (따로 언급됨)" : "")}
-        </p>
-      )}
-      {brand.quote && (
-        <p className="mt-1">
-          {brand.quote.text} <span className="text-sm text-muted">({brand.quote.model})</span>
-        </p>
-      )}
-    </li>
+      <div className="flex gap-4">
+        <dt className="shrink-0 text-muted">찾은 시장</dt>
+        <dd className="flex flex-wrap gap-x-4">
+          <strong>{market.name_ko}</strong>
+          {others.length > 0 && <span className="text-muted">바꾸기:</span>}
+          {others.map((c) => (
+            <Link
+              key={c.key}
+              href={hrefOf(c.key)}
+              prefetch={false}
+              rel="nofollow"
+              className="-my-2 py-2 underline decoration-line-strong underline-offset-4 hover:text-accent hover:decoration-accent"
+            >
+              {c.name_ko}
+            </Link>
+          ))}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
 export async function Results({
   idea,
   original,
+  from,
   categoryKey,
   detail,
   abroad,
 }: {
   idea: string;
   original: string;
+  from?: string;
   categoryKey?: string;
   detail: boolean;
+  /** Asked for by hand; on other days than Sunday it comes by itself. */
   abroad: boolean;
 }) {
   let search, weighed;
@@ -91,193 +102,131 @@ export async function Results({
     };
   } catch (error) {
     console.error("Search failed:", error);
-    return <Notice>{errorMessage(error)}</Notice>;
+    return (
+      <div className="mt-8">
+        <Notice>{errorMessage(error)}</Notice>
+      </div>
+    );
   }
   const { understanding, categories, incomplete } = search;
-  const { selected, verdict, close, rivals, weights, variants, market, missing } = weighed;
-  const { core, object } = understanding;
-  const substitute = close.length === 0 && object !== null && missing.includes(object.phrase);
+  const { selected, market, weights, asIs, variants, verdict, close, rivals, missing } = weighed;
+  if (!selected || !market) {
+    return (
+      <div className="mt-8 space-y-6">
+        <Notice>
+          어떤 시장의 아이템인지 찾지 못했습니다. 커피, 이어폰, 수리처럼 업종을 알 수 있는 단어를
+          넣어 다시 적어 주세요.
+        </Notice>
+        <Tips />
+      </div>
+    );
+  }
+
+  const asked = { idea: search.idea, understanding, category: selected };
+  const showAbroad = abroad || !isSundayInKorea(new Date());
+  const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0 };
+  const query = {
+    q: original,
+    ...(from && { from }),
+    c: selected.key,
+    ...(abroad && { abroad: "1" }),
+    ...(detail && { detail: "1" }),
+  };
 
   return (
-    <div className="space-y-12">
-      {incomplete && <Notice>일부 데이터를 불러오지 못해 결과가 빠졌을 수 있습니다.</Notice>}
-
-      <section aria-labelledby="verdict">
-        <h2 id="verdict" className="text-3xl font-bold text-accent">
-          {VERDICTS[verdict]}
-        </h2>
-        <p className="mt-2 text-lg">
-          {close.length > 0 ? (
-            <>
-              가장 가까운 것은{" "}
-              <strong>
-                {close
-                  .slice(0, 3)
-                  .map((b) => b.name)
-                  .join(", ")}
-              </strong>
-              입니다.
-            </>
-          ) : (
-            <>
-              GenRank에 등록된 브랜드 중에는 &lsquo;{object ? `${object.phrase} ${core}` : search.idea}
-              &rsquo;에 맞는 곳이 없습니다.
-              {rivals.length > 0 && selected && <> 대신 유사한 {selected.name_ko} 브랜드를 소개합니다.</>}
-            </>
-          )}
-        </p>
-        {close.length > 0 && missing.length > 0 && market && (
-          <p className="mt-2">
-            GenRank의 {selected?.name_ko} 분야에는 &lsquo;{missing.join(", ")}&rsquo;에 대한 질문이 없어,
-            AI 답변에서 언급된 것만 찾았습니다. 실제 경쟁사는 더 많을 수 있습니다.
-          </p>
-        )}
-        <Weights understanding={understanding} weights={weights} />
-        {selected && market && (
-          <p className="mt-4">
-            근거:{" "}
-            <GenRankLink to="market" slug={selected.key}>
-              GenRank {selected.name_ko} 순위
-            </GenRankLink>
-            , {measuredIn(market.week)}
-          </p>
-        )}
-        <p className="mt-2 text-sm text-muted">
-          판정과 일치도는 GenRank의 수치가 아니라 이 앱이 계산한 것입니다. 한국 기준입니다. GenRank에 등록된 브랜드와 한국어 AI 답변만 확인했으니, 작은 가게나 해외
-          제품은 빠져 있을 수 있습니다.
-        </p>
-      </section>
-
-      {close.length > 0 && (
-        <section aria-labelledby="close">
-          <h2 id="close" className="text-2xl font-bold">
-            {verdict === "exists" ? "직접 경쟁사" : "비슷한 브랜드"}
-          </h2>
-          <p className="mt-2 text-muted">
-            일치도는 AI가 이 브랜드를 위 단어들과 얼마나 자주 연결했는지, 단어들이 한
-            문장에서 함께 나왔는지로 매깁니다.
-          </p>
-          <ul className="mt-2 divide-y divide-line">
-            {close.map((b) => (
-              <CloseBrand key={b.id} brand={b} />
-            ))}
-          </ul>
-        </section>
+    <>
+      <Reading
+        understanding={understanding}
+        weights={weights}
+        market={selected}
+        others={categories.filter((c) => c.key !== selected.key)}
+        hrefOf={(c) => ({ pathname: "/item", query: { q: original, ...(from && { from }), c } })}
+      />
+      {incomplete && (
+        <div className="mt-6">
+          <Notice>일부 자료를 불러오지 못해 결과가 빠졌을 수 있습니다.</Notice>
+        </div>
       )}
 
-      {market && variants.length > 0 && (
-        <Variants variants={variants} exists={verdict === "exists"} week={market.week} />
-      )}
-
-      {selected &&
-        (abroad ? (
-          <section aria-labelledby="abroad">
-            <h2 id="abroad" className="text-2xl font-bold">
-              해외에는
-            </h2>
-            <div className="mt-4 space-y-10">
-              {(["en", "ja"] as const).map((language) => (
-                <Suspense
-                  key={`${selected.key}-${language}`}
-                  fallback={
-                    <Skeleton
-                      label={`${language === "en" ? "북미" : "일본"}에서 찾는 중입니다`}
-                      rows={3}
-                    />
-                  }
-                >
-                  <Abroad
-                    idea={search.idea}
-                    understanding={understanding}
-                    category={selected}
-                    language={language}
-                  />
-                </Suspense>
-              ))}
-            </div>
-          </section>
-        ) : (
-          <Link
-            href={{
-              pathname: "/",
-              query: { q: original, c: selected.key, abroad: "1", ...(detail && { detail: "1" }) },
-            }}
-            scroll={false}
-            prefetch={false}
-            className="inline-block rounded-lg border border-line-strong px-4 py-3 font-semibold hover:border-accent"
-          >
-            해외에도 있는지 보기 (북미, 일본)
-          </Link>
-        ))}
-
-      {selected && market ? (
-        <>
-          <section aria-labelledby="rivals">
-            <h2 id="rivals" className="text-2xl font-bold">
-              {close.length > 0 ? "같은 시장의 다른 브랜드" : substitute
-                  ? "유사한 브랜드"
-                  : `${selected.name_ko} 시장의 기존 경쟁사`}
-            </h2>
-            {categories.length > 1 && (
-              <nav aria-label="다른 시장" className="mt-4 flex flex-wrap gap-2">
-                {categories.map((c) => (
-                  <Link
-                    key={c.key}
-                    href={{ pathname: "/", query: { q: original, c: c.key } }}
-                    scroll={false}
-                    prefetch={false}
-                    aria-current={c.key === selected.key ? "true" : undefined}
-                    className="rounded-lg border border-line-strong px-3 py-2 hover:border-accent aria-[current]:border-accent aria-[current]:bg-accent aria-[current]:text-on-accent"
-                  >
-                    {c.name_ko}
-                  </Link>
-                ))}
-              </nav>
-            )}
-            {rivals.length === 0 && (
-              <p className="mt-3">위에 보여드린 브랜드 외에는 특징이 확인된 곳이 없습니다.</p>
-            )}
-            <ol className="mt-2 divide-y divide-line">
-              {rivals.map((r) => (
-                <li key={r.id} className="py-3">
-                  <h3 className="text-lg font-semibold break-words">
-                    <GenRankLink to="brand" slug={r.slug}>{r.name}</GenRankLink>
-                  </h3>
-                  {r.quote && <p className="text-muted">{r.quote.text}</p>}
-                </li>
-              ))}
-            </ol>
-            <p className="mt-3 text-sm text-muted">
-              {selected.name_ko} 분야에서, 내 아이템과 비슷한 질문에 AI가 많이 추천한 순서입니다. 반대되는
-              특징의 브랜드는 뺐습니다. 설명은 AI 답변에서 옮겼습니다.{" "}
-              {measuredIn(market.week)}.
-            </p>
-          </section>
-
-          {detail ? (
+      <div className="mt-6">
+        <Place
+          place="ko"
+          market={selected}
+          finding={{ verdict, close, rivals, unknown: [], missing, week: market.week }}
+        />
+        {showAbroad ? (
+          (["en", "ja"] as const).map((language) => (
             <Suspense
-              key={selected.key}
-              fallback={<Skeleton label="AI 답변을 비교하는 중입니다" rows={6} />}
+              key={`${selected.key}-${language}`}
+              fallback={<PlacePending place={language} state={LOOKING} />}
             >
-              <Analysis idea={search.idea} categoryKey={selected.key} />
+              <Abroad language={language} {...asked} />
             </Suspense>
-          ) : (
+          ))
+        ) : (
+          <div className="border-t border-line-strong py-6">
+            <p className="mb-3">일요일에는 조회 한도가 적어, 해외는 누를 때만 찾습니다.</p>
             <Link
-              href={{ pathname: "/", query: { q: original, c: selected.key, detail: "1", ...(abroad && { abroad: "1" }) } }}
+              href={{ pathname: "/item", query: { ...query, abroad: "1" } }}
               scroll={false}
               prefetch={false}
-              className="inline-block rounded-lg border border-line-strong px-4 py-3 font-semibold hover:border-accent"
+              rel="nofollow"
+              className={BUTTON}
             >
-              경쟁사별 차이와 진입 빈틈 자세히 보기
+              북미와 일본에서도 찾기
             </Link>
-          )}
-        </>
-      ) : (
-        <Notice>
-          이 아이템의 시장을 찾지 못해 경쟁사를 보여드릴 수 없습니다. 어떤 업종인지 알 수 있는 단어를
-          넣어 다시 찾아보세요.
-        </Notice>
-      )}
-    </div>
+          </div>
+        )}
+      </div>
+
+      <section aria-label="바꿔 볼 방향" className="border-t-4 border-foreground pt-8">
+        {showAbroad && verdict !== "exists" ? (
+          <Suspense key={selected.key} fallback={<Conclusion {...korea} />}>
+            <ConclusionWithAbroad {...korea} asked={asked} />
+          </Suspense>
+        ) : (
+          <Conclusion {...korea} />
+        )}
+        <Changes original={original} asIs={asIs} variants={variants} week={market.week} />
+        {showAbroad && (
+          <Suspense key={`${selected.key}-directions`} fallback={null}>
+            <AbroadDirections asked={asked} original={original} />
+          </Suspense>
+        )}
+      </section>
+
+      <div className="mt-14">
+        {detail ? (
+          <Suspense
+            key={selected.key}
+            fallback={<Skeleton label="AI 답변을 비교하는 중입니다" rows={6} />}
+          >
+            <Analysis idea={search.idea} categoryKey={selected.key} />
+          </Suspense>
+        ) : (
+          <Link
+            href={{ pathname: "/item", query: { ...query, detail: "1" } }}
+            scroll={false}
+            prefetch={false}
+            rel="nofollow"
+            className={BUTTON}
+          >
+            경쟁사마다 다른 점, AI가 참고하는 곳 보기
+          </Link>
+        )}
+      </div>
+
+      <section aria-labelledby="method" className="mt-14 text-sm text-muted">
+        <h2 id="method" className="font-semibold">
+          이렇게 판단했습니다
+        </h2>
+        <p className="mt-1">
+          GenRank.com에 등록된 브랜드와 AI 답변만 확인했습니다. 작은 가게나 막 나온 제품은 빠져 있을 수
+          있습니다. 있다, 비슷하다, 없다는 판정과 일치도는 GenRank의 수치가 아니라 이 앱이 계산한
+          것입니다. 일치도는 AI가 그 브랜드를 위에서 읽은 단어들과 얼마나 자주 연결했는지, 단어들이 한
+          문장에서 함께 나왔는지로 매깁니다.
+        </p>
+      </section>
+    </>
   );
 }

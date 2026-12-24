@@ -1,13 +1,15 @@
-import { findOpenQuestions, openness, type Lead, type Openness } from "./analysis.ts";
+import { findOpenQuestions, openness, says, type Lead, type Openness } from "./analysis.ts";
 import type { QuestionResult } from "./genrank";
 import { phraseOf, read, tidy } from "./grammar.ts";
-import type { Understanding } from "./idea";
+import { compact, twistsOf, type Understanding } from "./idea.ts";
 import { takeNegatives } from "./negation.ts";
 
 /** The user's idea turned into something people already ask AI for. */
 export interface Variant {
   /** 디카페인 커피: short enough to search again. */
   name: string;
+  /** The words of the name that the idea does not have. */
+  changed: string[];
   question: string;
   slug: string;
   lead: Lead;
@@ -35,6 +37,9 @@ function bare(question: string): string {
     .replace(/(?<=[가-힣A-Za-z])(은|는)$/, "");
 }
 
+// 음질 좋은 and 수리비가 합리적인: the noun alone would lose what is asked of it.
+const ASKED_OF = /^(?:이|가|도)?\s(?:(?:가장|제일|더)\s)?(좋은|합리적인|괜찮은|저렴한|뛰어난|높은|싼|예쁜)(?=\s)/;
+
 /** The thing a question asks for, in the order it is said and without the praise. */
 export function thingAsked(question: string): string[] {
   const said = tidy(bare(question));
@@ -50,7 +55,45 @@ export function thingAsked(question: string): string[] {
       return w.length >= 2 && !/^(가장|제일) | 수$/.test(w) && !(clause && PRAISE.has(clause.verb));
     })
     .sort((a, b) => place(a) - place(b))
-    .map((w) => phrases.get(w) ?? w);
+    .map((w) => {
+      const praise = rest.slice(place(w) + w.length).match(ASKED_OF)?.[1];
+      return phrases.get(w) ?? (praise ? `${w} ${praise}` : w);
+    });
+}
+
+const KIND = /(?<![가-힣])(앱|플랫폼|사이트|업체)(?![가-힣])/;
+
+/** Whether the idea already says every word, 블루투스 for 무선 included. */
+function sameAs(idea: string, { keywords }: Understanding, words: string[]): boolean {
+  const mine = compact(idea) + keywords.join("");
+  const alike = twistsOf(keywords);
+  return words.every((w) => mine.includes(compact(w)) || alike.includes(w));
+}
+
+/** The market as it stands for the idea itself: the question that asks for just that. */
+export function askedAsIs(
+  idea: string,
+  understanding: Understanding,
+  results: QuestionResult[],
+  interest: Map<string, number | null>,
+): Variant | null {
+  const { keywords } = understanding;
+  const asked = findOpenQuestions(results, interest)
+    .filter(({ text }) => keywords.length > 0 && keywords.every((w) => says(text, w)))
+    // 가장 좋은 커피 asks for 커피; 디카페인 커피 asks for something narrower.
+    .filter(({ text }) => sameAs(idea, understanding, thingAsked(text)))
+    .sort((a, b) => (b.interest ?? 0) - (a.interest ?? 0))[0];
+  if (!asked) return null;
+  const { slug, text, lead, interest: score } = asked;
+  return {
+    name: idea,
+    changed: [],
+    question: text,
+    slug,
+    lead,
+    openness: openness(lead.share),
+    interest: score,
+  };
 }
 
 /**
@@ -58,20 +101,25 @@ export function thingAsked(question: string): string[] {
  * market and tells how far one brand already owns the answers to it.
  */
 export function variantsOf(
-  { keywords }: Understanding,
+  idea: string,
+  understanding: Understanding,
   results: QuestionResult[],
   interest: Map<string, number | null>,
 ): Variant[] {
-  const mine = keywords.join("");
   const seen = new Set<string>();
   return findOpenQuestions(results, interest)
     .flatMap(({ slug, text, lead, interest }): Variant[] => {
       const words = thingAsked(text);
-      const name = words.slice(0, 4).join(" ");
+      const name = [...words.slice(0, 4), ...(text.match(KIND)?.slice(1) ?? [])].join(" ");
       // The idea itself, or one of its own words, is no change.
-      if (words.length < 2 || words.every((w) => mine.includes(w)) || seen.has(name)) return [];
+      if (words.length < 2 || sameAs(idea, understanding, words) || seen.has(name)) return [];
       seen.add(name);
-      return [{ name, question: text, slug, lead, openness: openness(lead.share), interest }];
+      const { core } = understanding;
+      const changed = words
+        .slice(0, 4)
+        .filter((w) => !sameAs(idea, understanding, [w]))
+        .map((w) => (core && w.endsWith(core) ? w.slice(0, -core.length) : w)); // 컵 in 컵커피
+      return [{ name, changed, question: text, slug, lead, openness: openness(lead.share), interest }];
     })
     .sort((a, b) => a.lead.share - b.lead.share);
 }

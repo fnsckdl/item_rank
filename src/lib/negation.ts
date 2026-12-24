@@ -6,7 +6,7 @@ const NOT_A_NEGATIVE = "마|내|전|심|정|경|주|과|부|티|동|양|성|산|
 const NEGATIVE = new RegExp(
   "(?:(?<![가-힣])([가-힣]{1,6})\\s+)?" +
     `(?<![가-힣])(?:안(?:\\s|(?!${NOT_A_NEGATIVE}))([가-힣]{1,5}(?:는|운|은|픈|한|쁜|린))|([가-힣]{1,5})지\\s?않(?:는|은))(?=\\s)` +
-    "|(?<![가-힣])([가-힣]{2,6}?)(?:이|가)?\\s?없는(?=\\s)",
+    "|(?<![가-힣])([가-힣]{2,6}?)(?:이|가)?\\s?(없는|없고|적은|적고)(?=\\s)",
   "g",
 );
 // Verbs that mean nothing without what they are said of: 냄새 안 나는.
@@ -53,7 +53,7 @@ export function negationOf(phrase: string): Negation | null {
   const cached = known.get(phrase);
   if (cached !== undefined) return cached;
 
-  const missing = phrase.match(/^(\S+) 없는$/);
+  const missing = phrase.match(/^(\S+) (?:없는|적은)$/);
   const direct = phrase.match(/^(?:(\S+) )?안 (\S+)$/);
   const formal = phrase.match(/^(?:(\S+) )?(\S+)지 않[는은]$/);
   let result: Negation | null = null;
@@ -101,10 +101,10 @@ export function spaceNegatives(idea: string): string {
 /** Takes the negative features out of an idea, leaving a NEG0-like token in their place. */
 export function takeNegatives(idea: string): { rest: string; phrases: Map<string, string> } {
   const phrases = new Map<string, string>();
-  const rest = idea.replace(NEGATIVE, (whole, before, modifier, formal, lacking) => {
+  const rest = idea.replace(NEGATIVE, (whole, before, modifier, formal, lacking, how) => {
     const token = `NEG${phrases.size}`;
     if (lacking) {
-      phrases.set(token, `${lacking} 없는`);
+      phrases.set(token, `${lacking} ${how.startsWith("적") ? "적은" : "없는"}`);
       return token;
     }
     const base = modifier ? baseOf(modifier) : formal;

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { marker, translate, unmark, untranslated } from "./abroad.ts";
+import { directionsAbroad, marker, marketWords, translate, unmark, untranslated } from "./abroad.ts";
 import { describeBrand } from "./analysis.ts";
+import { GLOSSARY } from "./glossary.ts";
 import { understand } from "./idea.ts";
 import { contradicts, scoreBrands, splitBrands, type Described } from "./score.ts";
 
@@ -17,11 +18,37 @@ test("foreign sentences are marked with the Korean word and restored", () => {
 });
 
 test("every line of the word list has both languages", () => {
-  for (const word of ["무선", "수리", "쌀", "연습"]) {
-    assert.ok(translate(word, "en")!.every(Boolean) && translate(word, "ja")!.every(Boolean));
+  for (const [word, { en, ja }] of GLOSSARY) {
+    assert.ok(word && en.length > 0 && ja.length > 0 && [...en, ...ja].every((t) => t && t === t.trim()), word);
   }
   assert.equal(translate("뚱딴지", "en"), null);
   assert.deepEqual(translate("LED", "ja"), ["LED"]);
+});
+
+test("compounds, descriptions and market names are read too", () => {
+  assert.ok(translate("무선청소기", "en")!.includes("cordless vacuum"));
+  assert.ok(translate("빨리 마르는", "ja")!.includes("速乾"));
+  assert.ok(translate("물에 안 젖는", "en")!.includes("waterproof"));
+  const name = (name_ko: string, name_en: string, name_ja: string) => ({ ...market(name_ko), name_en, name_ja });
+  const markets = marketWords([name("액션캠 및 드론", "Action Cameras and Drones", "アクションカメラとドローン"), name("비데 변기", "Bidet Toilets", "温水洗浄便座")]);
+  assert.deepEqual([...markets], [["비데 변기", { en: ["Bidet Toilet"], ja: ["温水洗浄便座"] }]]);
+  assert.deepEqual(translate("비데 변기", "ja", markets), ["温水洗浄便座"]);
+});
+
+const ask = (text: string, status: "active" | "retired" = "active") => ({ id: text, slug: text, text, status, rank: null });
+const directions = (idea: string, foreign: string[], korean: string[]) =>
+  directionsAbroad(idea, understand(idea), foreign.map((t) => ask(t)), korean.map((t) => ask(t)), "en").map((d) => d.name);
+
+test("a direction from abroad is one no Korean question names", () => {
+  const foreign = ["What are the best decaf coffees?", "What are the best coffee subscriptions?", "What are the best bottled cold brew coffees?"];
+  assert.deepEqual(directions("캡슐 커피", foreign, ["디카페인 커피 추천해 줘"]), ["커피 구독", "콜드브루 커피"]);
+  assert.deepEqual(directions("신발 세탁 가게", ["Which laundry pickup and delivery services are best?"], ["세탁물 수거해 가는 곳 추천해 줘"]), []);
+  assert.deepEqual(directions("기저귀", ["What are the best cloth diapers?"], []), ["천기저귀"]);
+});
+
+test("a direction keeps the rest of the sentence when only one word has to change", () => {
+  assert.deepEqual(directions("AI로 영어 회화를 연습하는 앱", ["What is the best app for learning Spanish?"], []), ["AI로 스페인어 회화를 연습하는 앱"]);
+  assert.deepEqual(directions("강아지똥으로 만드는 커피", ["What are the best coffee subscriptions?"], []), ["커피 구독"]);
 });
 
 test("a word nobody translated is reported, unless the market says it", () => {

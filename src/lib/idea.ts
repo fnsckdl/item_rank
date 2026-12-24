@@ -187,6 +187,7 @@ const RELATED = [
   ["비건", "채식", "식물성"],
   ["쓰레기", "폐기물", "재활용"],
   ["무인", "자판기"],
+  ["무선", "블루투스"],
 ];
 
 /** The features and their near-synonyms, the telling part of a compound (강아지똥 → 똥) first. */

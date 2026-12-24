@@ -1,149 +1,38 @@
+import { says } from "./analysis.ts";
+import { GLOSSARY } from "./glossary.ts";
 import { isMarketOf, type Understanding } from "./idea.ts";
 import { negationOf } from "./negation.ts";
-import type { CategoryRef } from "./genrank";
+import type { CategoryRef, Question } from "./genrank";
 import type { Described } from "./score";
 
 export type AbroadLanguage = "en" | "ja";
 
-// GenRank searches each index in its own language and has no translation, so the words
-// ideas are made of are listed here: Korean | English, … | Japanese, …
-const GLOSSARY = `
-무선|wireless,cordless,bluetooth,AirPods,Buds|ワイヤレス,無線,コードレス,Bluetooth
-유선|wired|有線
-블루투스|bluetooth|Bluetooth,ブルートゥース
-휴대용|portable,travel-size|携帯,ポータブル
-전기|electric|電気,電動
-전동|electric,motorized|電動
-수제|handmade,homemade,craft|手作り,ハンドメイド,クラフト
-중고|used,secondhand,second-hand,pre-owned,resale|中古,リユース,古着
-무인|unmanned,self-service,unattended,vending|無人,セルフ,自販機
-비건|vegan,plant-based|ヴィーガン,ビーガン,植物性
-저당|low-sugar,low sugar|低糖質,低糖
-무설탕|sugar-free,sugar free,no sugar|無糖,砂糖不使用,シュガーフリー
-디카페인|decaf,decaffeinated|デカフェ,カフェインレス
-친환경|eco-friendly,sustainable|エコ,環境に優しい,サステナブル
-접이식|folding,foldable|折りたたみ,折り畳み
-일회용|disposable,single-use|使い捨て
-유기농|organic|オーガニック,有機
-냉동|frozen|冷凍
-미니|mini,compact|ミニ,コンパクト
-반려동물|pet,pets|ペット
-강아지|dog,puppy|犬,ドッグ
-강아지똥|dog poop,dog waste|犬の糞,犬のフン
-고양이|cat,kitten|猫,キャット
-어린이|kids,children,child|子供,子ども,キッズ
-유아|toddler,baby,infant|幼児,ベビー,赤ちゃん
-여성|women,female|女性,レディース
-남성|men,male|男性,メンズ
-시니어|senior,seniors,older adults,elderly|シニア,高齢者
-영어|English|英語,英会話
-일본어|Japanese|日本語
-중국어|Chinese|中国語
-한국어|Korean|韓国語
-회화|conversation,speaking|会話
-학원|academy,school,classes|塾,教室,スクール
-과외|tutoring,tutor|家庭教師
-쌀|rice|米粉,お米
-빵|bread,bakery|パン,ベーカリー
-커피|coffee|コーヒー,珈琲
-버거|burger|バーガー
-피자|pizza|ピザ
-치킨|chicken|チキン,唐揚げ
-떡볶이|tteokbokki|トッポッキ
-김밥|gimbap,kimbap|キンパ
-샐러드|salad|サラダ
-도시락|bento,lunch box,prepared meal|弁当
-밀키트|meal kit|ミールキット
-맥주|beer|ビール
-와인|wine|ワイン
-화장품|cosmetics,makeup,skincare|化粧品,コスメ
-향수|perfume,fragrance|香水
-이어폰|earbuds,earphone,in-ear,AirPods,Buds|イヤホン
-헤드폰|headphone,headset|ヘッドホン,ヘッドフォン
-노트북|laptop,notebook computer,MacBook|ノートパソコン,ノートPC,パソコン,MacBook
-컴퓨터|computer,PC|パソコン,PC
-태블릿|tablet,iPad|タブレット,iPad
-휴대폰|phone,smartphone,iPhone|スマホ,スマートフォン,iPhone
-스마트폰|smartphone,phone,iPhone|スマホ,スマートフォン,iPhone
-키보드|keyboard|キーボード
-마우스|computer mouse,mouse|マウス
-펜슬|pencil,stylus|ペンシル,スタイラス,タッチペン
-연필|pencil|鉛筆
-가방|bag,handbag,purse|バッグ,鞄,かばん
-신발|shoe,sneaker,footwear|靴,スニーカー,シューズ
-운동화|sneaker,running shoe|スニーカー,運動靴
-옷|clothes,clothing,apparel|服,衣類,洋服
-의류|clothes,clothing,apparel|服,衣類
-명품|luxury,designer|ブランド品,高級ブランド,ハイブランド
-이불|duvet,comforter,bedding|布団
-가구|furniture|家具
-가전|appliance|家電
-에어컨|air conditioner,AC unit,air conditioning|エアコン
-자동차|car,auto,vehicle|車,自動車
-자전거|bicycle,bike|自転車
-집|home,house|家,住宅
-꽃|flower,florist|花,フラワー
-꽃집|florist,flower shop|花屋,フラワーショップ
-책|book|本,書籍
-장난감|toy|おもちゃ
-보험|insurance|保険
-대출|loan|ローン
-주식|stock,stocks|株,株式
-휴지|toilet paper,tissue,bath tissue|トイレットペーパー,ティッシュ
-치과|dental,dentist|歯科,歯医者
-피부과|dermatology,dermatologist|皮膚科
-병원|hospital,clinic,doctor|病院,クリニック
-헬스장|gym,fitness center|ジム
-요가|yoga|ヨガ
-다이어트|weight loss,diet|ダイエット
-주차|parking|駐車
-주차장|parking,parking lot|駐車場
-숙소|lodging,accommodation,hotel|宿,ホテル,宿泊
-여행|travel,trip|旅行
-수리|repair,fix|修理,リペア
-세탁|laundry,dry cleaning,dry cleaner,cleaning|クリーニング,洗濯
-청소|cleaning,cleaner|掃除,清掃,クリーニング
-배달|delivery|配達,デリバリー,出前
-설치|installation,install|設置,取り付け,工事
-제작|custom-made,production|制作,製作
-이사|moving,mover|引越,引っ越し
-돌봄|care,sitter,sitting|お世話,シッター,介護
-촬영|photography,photo shoot|撮影
-인쇄|printing|印刷
-번역|translation|翻訳
-포장|packing,packaging|梱包,包装
-시공|construction,contractor|施工
-정비|maintenance,mechanic,auto repair|整備
-출장|on-site,mobile,in-home,come to you|出張,訪問
-당일|same-day,same day|当日,即日
-공유|sharing,shared|シェア
-구독|subscription|サブスク,定期便
-예약|booking,appointment,reservation|予約
-비교|compare,comparison|比較
-거래|marketplace,buy and sell,resale|売買,フリマ,取引
-판매|sell,selling|販売
-관리|management,tracking|管理
-매칭|matching|マッチング
-대여|rental,rent|レンタル
-중개|broker,brokerage|仲介
-수거|pickup,pick-up,collection|集荷,回収
-상담|counseling,consultation|相談,カウンセリング
-분석|analysis,analytics|分析
-기록|tracking,log,journal|記録
-연습|practice|練習
-`;
+type Terms = Record<AbroadLanguage, string[]>;
 
 const LATIN = /^[A-Za-z0-9+.-]+$/;
-const TABLE = new Map(
-  GLOSSARY.trim()
-    .split("\n")
-    .map((line) => {
-      const [ko, en, ja] = line.split("|");
-      return [ko, { en: en.split(","), ja: ja.split(",") }] as const;
-    }),
-);
 
-const NEGATIVES: [RegExp, Record<AbroadLanguage, string[]>][] = [
+// What a thing is like, in whatever ending: 빨리 마르는, 잘 마르고.
+const TRAITS: [RegExp, Terms][] = [
+  [/순한|순하/, { en: ["gentle", "sensitive", "hypoallergenic", "mild"], ja: ["低刺激", "敏感肌", "肌にやさしい"] }],
+  [/마르/, { en: ["quick-dry", "quick-drying", "fast-drying"], ja: ["速乾", "乾きやすい"] }],
+  [/편한|편안/, { en: ["comfortable", "comfort"], ja: ["快適", "楽"] }],
+  [/도톰|두꺼|두툼/, { en: ["thick", "thickest"], ja: ["厚手", "厚い"] }],
+  [/얇/, { en: ["thin", "slim"], ja: ["薄型", "薄い"] }],
+  [/부드러/, { en: ["soft", "softest"], ja: ["柔らか", "やわらか"] }],
+  [/따뜻/, { en: ["warm", "warmest"], ja: ["暖か", "あったか"] }],
+  [/빠른|빨리|신속/, { en: ["fast", "quick"], ja: ["速い", "早い", "スピード"] }],
+  [/시원/, { en: ["cooling", "breathable"], ja: ["涼しい", "ひんやり"] }],
+  [/가벼/, { en: ["lightweight", "lightest"], ja: ["軽い", "軽量"] }],
+  [/튼튼/, { en: ["durable", "sturdy"], ja: ["丈夫", "耐久"] }],
+  [/조용/, { en: ["quiet", "silent"], ja: ["静か", "静音"] }],
+  [/매운|매콤/, { en: ["spicy"], ja: ["辛い", "激辛"] }],
+  [/달콤|단맛/, { en: ["sweet"], ja: ["甘い"] }],
+  [/오래 가/, { en: ["long-lasting"], ja: ["長持ち"] }],
+  [/먹을 수 있/, { en: ["edible"], ja: ["食べられる"] }],
+  [/날아|나는 /, { en: ["flying"], ja: ["空飛ぶ"] }],
+];
+
+const NEGATIVES: [RegExp, Terms][] = [
   [/젖/, { en: ["waterproof", "water-resistant", "water resistant"], ja: ["防水", "撥水", "濡れない", "水に強い"] }],
   [/찢/, { en: ["tear-resistant", "rip-resistant", "won't tear"], ja: ["破れにくい", "破れない"] }],
   [/깨지/, { en: ["shatterproof", "unbreakable", "shatter-resistant"], ja: ["割れない", "割れにくい"] }],
@@ -152,14 +41,54 @@ const NEGATIVES: [RegExp, Record<AbroadLanguage, string[]>][] = [
   [/맵|매운/, { en: ["mild", "not spicy"], ja: ["辛くない", "甘口"] }],
   [/냄새/, { en: ["odorless", "odor-free", "odor control"], ja: ["無臭", "防臭", "消臭"] }],
   [/소음|시끄/, { en: ["quiet", "silent", "noiseless"], ja: ["静音", "静か"] }],
+  [/빠지|날리/, { en: ["non-shedding", "low-shedding", "lint-free"], ja: ["抜け毛が少ない", "抜けにくい"] }],
+  [/따가/, { en: ["gentle", "non-irritating", "softest"], ja: ["痛くなりにくい", "柔らか"] }],
   [/먼지/, { en: ["lint-free", "dust-free", "low-lint"], ja: ["紙粉が少ない", "ホコリが出にくい"] }],
 ];
 
-/** The word in the other language, or null when the list does not have it. */
-export function translate(word: string, language: AbroadLanguage): string[] | null {
-  const negative = negationOf(word) && NEGATIVES.find(([re]) => re.test(word));
-  if (negative) return negative[1][language];
-  return TABLE.get(word)?.[language] ?? (LATIN.test(word) ? [word] : null);
+/** 무선청소기 is 무선 and 청소기: "cordless vacuum", "コードレス掃除機". */
+function compound(word: string, language: AbroadLanguage): string[] | null {
+  for (let at = 2; at <= word.length - 2; at++) {
+    const first = GLOSSARY.get(word.slice(0, at))?.[language];
+    const second = GLOSSARY.get(word.slice(at))?.[language];
+    if (first && second) {
+      const space = language === "en" ? " " : "";
+      return first.flatMap((a) => second.map((b) => a + space + b));
+    }
+  }
+  return null;
+}
+
+/**
+ * GenRank names every market in three languages: 공기청정기, Air Purifiers, 空気清浄機.
+ * Names of two things (액션캠 및 드론) are left out, since their order may differ.
+ */
+export function marketWords(categories: CategoryRef[]): Map<string, Terms> {
+  const several = /[,·/&・、]|\s및\s|\sand\s/;
+  return new Map(
+    categories.flatMap(({ name_ko, name_en, name_ja }): [string, Terms][] => {
+      if (!name_ja || [name_ko, name_en, name_ja].some((n) => several.test(n))) return [];
+      return [[
+        name_ko,
+        { en: [name_en.replace(/([^s])s$/, "$1")], ja: [name_ja.replace(/（.*?）/g, "")] },
+      ]];
+    }),
+  );
+}
+
+/** The word in the other language, or null when nobody has listed it. */
+export function translate(
+  word: string,
+  language: AbroadLanguage,
+  markets?: Map<string, Terms>,
+): string[] | null {
+  const described = (negationOf(word) ? NEGATIVES : TRAITS).find(([re]) => re.test(word));
+  return (
+    GLOSSARY.get(word)?.[language] ??
+    markets?.get(word)?.[language] ??
+    described?.[1][language] ??
+    (LATIN.test(word) ? [word] : compound(word, language))
+  );
 }
 
 function mentions(text: string, term: string): boolean {
@@ -179,10 +108,14 @@ const PAIRS = [["유선", "무선"], ["여성", "남성"], ["어린이", "시니
  * Writes the Korean word in front of each sentence that says it in another language, so
  * the scoring made for Korean answers reads foreign ones too. `unmark` takes it out.
  */
-export function marker(words: string[], language: AbroadLanguage) {
+export function marker(
+  words: string[],
+  language: AbroadLanguage,
+  markets?: Map<string, Terms>,
+) {
   const all = [...new Set([...words, ...PAIRS.filter((p) => p.some((w) => words.includes(w))).flat()])];
   const terms = all.flatMap((word) => {
-    const found = translate(word, language);
+    const found = translate(word, language, markets);
     return found ? [{ word, found }] : [];
   });
   return (text: string) =>
@@ -216,8 +149,66 @@ export function untranslated(
   { keywords, core }: Understanding,
   category: CategoryRef,
   language: AbroadLanguage,
+  markets?: Map<string, Terms>,
 ): string[] {
   return keywords.filter(
-    (w) => !translate(w, language) && !(w === core && isMarketOf(category, w)),
+    (w) => !translate(w, language, markets) && !(w === core && isMarketOf(category, w)),
   );
+}
+
+/** A change people abroad already ask for and nobody in Korea does yet. */
+export interface Direction {
+  /** 콜드브루 커피: short enough to search again. */
+  name: string;
+  word: string;
+  question: string;
+  slug: string;
+}
+
+// Too common in English questions to point at the word they translate.
+const VAGUE = new Set(["used", "care", "collection", "beans", "natural", "small-batch", "custom"]);
+// 커피 구독, not 구독 커피.
+const AFTER = new Set(["구독", "배달", "렌탈", "경매", "공동구매", "투어", "키트", "수거"]);
+
+/** The idea with one word changed: 영어 회화를 연습하는 앱 to 스페인어 회화를 연습하는 앱. */
+function changed(idea: string, { keywords, core, object }: Understanding, word: string): string {
+  if (word.includes(core!)) return word;
+  if (AFTER.has(word)) return `${core} ${word}`;
+  const before = keywords[keywords.indexOf(core!) - 1];
+  const pair = `${before} ${core}`;
+  if (!object && before && idea.includes(pair)) return idea.replace(pair, `${word} ${core}`);
+  return `${word} ${object ? `${object.phrase} ` : ""}${core}`;
+}
+
+/** Directions found in the questions of one foreign index that no Korean question names. */
+export function directionsAbroad(
+  idea: string,
+  understanding: Understanding,
+  foreign: Question[],
+  korean: Question[],
+  language: AbroadLanguage,
+  limit = 3,
+): Direction[] {
+  const { keywords, core } = understanding;
+  if (!core) return [];
+  const meaning = (word: string) => GLOSSARY.get(word)?.[language] ?? [];
+  // 아기 and 신생아 both say "newborn": a question about one covers the other.
+  const known = [...GLOSSARY.keys()].filter(
+    (w) => keywords.some((k) => k.includes(w)) || korean.some((q) => says(q.text, w)),
+  );
+  const covered = new Set(known.flatMap(meaning));
+  const directions = [...GLOSSARY].filter(([, m]) => m.direction);
+  const found: Direction[] = [];
+  for (const { text, slug, status } of foreign) {
+    if (status !== "active") continue;
+    const said = directions.filter(([, m]) =>
+      m[language].some((t) => !VAGUE.has(t) && mentions(text, t)),
+    );
+    // One familiar word is enough: "pickup and delivery" is what Korea calls 수거.
+    if (said.length === 0 || said.some(([, m]) => m[language].some((t) => covered.has(t)))) continue;
+    const [word, terms] = said[0];
+    terms[language].forEach((t) => covered.add(t));
+    found.push({ name: changed(idea, understanding, word), word, question: text, slug });
+  }
+  return found.slice(0, limit);
 }

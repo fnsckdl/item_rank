@@ -44,6 +44,12 @@ test("services are judged by meaning too", () => {
   assert.equal(app.verdict, "exists");
 });
 
+test("a service in the same market is similar; the same service exists", () => {
+  const idea = "반려동물 보험을 비교하는 서비스";
+  assert.equal(run(idea, "보험", ["A"], [said("A", "보험을 비교해 주는 서비스입니다.")]).verdict, "similar");
+  assert.equal(run(idea, "보험", ["A"], [said("A", "보험 견적을 한눈에 비교합니다. 반려동물 상품도 있습니다.")]).verdict, "exists");
+});
+
 const asked = (name: string, question: string, mentions: number, text = ""): [string, Described] =>
   [name, { name, texts: text ? [{ text, model: "M" }] : [], questions: [{ text: question, mentions }] }];
 

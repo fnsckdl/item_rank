@@ -91,6 +91,8 @@ export interface ScoredBrand {
   /** How often AI names it for questions like this idea, weighted by how alike they are. */
   strength: number;
   matched: string[];
+  /** 0 to 100: GenRank's own closeness in meaning to the whole sentence, for Korean ideas. */
+  alike: number;
   /** Whether every feature is tied to the core, rather than said somewhere else. */
   bond: "together" | "near" | "apart";
   quote: { text: string; model: string } | null;
@@ -241,6 +243,7 @@ export function scoreBrands(
 
       let score = 0;
       let fit = 0;
+      let alike = 0;
       const matched: string[] = [];
       let weakest: ScoredBrand["bond"] = "together";
       for (const [i, { word, weight }] of weights.entries()) {
@@ -276,8 +279,9 @@ export function scoreBrands(
         // same kind of thing: 쌀 과자 is close to 쌀로 만든 빵 but is not bread.
         const sameKind = !understanding.isProduct || (core !== null && matched.includes(core));
         if (sameKind) {
-          score = Math.max(score, entity.match.score * 100);
-          fit = Math.max(fit, entity.match.score * 100);
+          alike = entity.match.score * 100;
+          score = Math.max(score, alike);
+          fit = Math.max(fit, alike);
         }
       }
 
@@ -295,6 +299,7 @@ export function scoreBrands(
         rank: ranks.get(id) ?? null,
         strength,
         matched,
+        alike: Math.round(alike),
         bond: weakest,
         quote: best && { text: shorten(focusOn(best.text, features), 110), model: best.model },
       }];
@@ -314,10 +319,12 @@ export function splitBrands(brands: ScoredBrand[], { features, isProduct }: Unde
     .filter((b) => (b.rank !== null || b.strength > 0) && !ids.has(b.id))
     .sort((a, b) => b.strength - a.strength || (a.rank ?? 999) - (b.rank ?? 999))
     .slice(0, 10);
+  // A service is described across an answer, so its words need not share a sentence.
   // GenRank's meaning match rarely passes 80, so 70 already means the same service.
   const same = covering.some(
     (b) =>
-      (b.score >= 95 && b.bond !== "apart") || (!isProduct && b.score >= 70 && b.matched.length > 0),
+      (b.score >= 95 && (b.bond !== "apart" || !isProduct)) ||
+      (!isProduct && b.alike >= 70 && b.matched.length > 0),
   );
   const verdict: Verdict = same ? "exists" : covering.length > 0 ? "similar" : "none";
   return { close, rivals, verdict };

@@ -6,6 +6,11 @@ export interface Run {
 
 const KST_MS = 9 * 60 * 60 * 1000;
 
+/** GenRank allows a tenth of the calls on a Sunday, Korean time. */
+export function isSundayInKorea(now: Date): boolean {
+  return new Date(now.getTime() + KST_MS).getUTCDay() === 0;
+}
+
 /**
  * The editions to read, newest first. A new Korean edition comes out on a Sunday, when the
  * key allows only a tenth of its calls, so it is taken up from Monday on.

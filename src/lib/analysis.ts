@@ -47,26 +47,50 @@ function interestOf({ rank }: Question): number | null {
 
 /** Questions closest to the idea first; `direct` says whether any shares its words. */
 export function pickQuestions(idea: string, questions: Question[], limit = 8) {
-  const keywords = extractKeywords(idea);
-  const scored = questions
-    .filter((q) => q.status === "active")
-    .map((q) => ({ q, hits: keywords.filter((k) => says(q.text, k)).length }))
-    .sort((a, b) => b.hits - a.hits || (b.q.rank?.score ?? 0) - (a.q.rank?.score ?? 0));
+  const active = questions.filter((q) => q.status === "active");
+  const keywords = extractKeywords(idea).map((word) => {
+    const said = new Set(active.filter((q) => says(q.text, word)));
+    return { said, telling: 1 / Math.max(1, said.size) };
+  });
+  const scored = active
+    .map((q) => {
+      const found = keywords.filter((k) => k.said.has(q));
+      // Of two questions with one word each, 운동 tells more than 이어폰 among earphones.
+      return { q, hits: found.length, telling: found.reduce((n, k) => n + k.telling, 0) };
+    })
+    .sort(
+      (a, b) =>
+        b.hits - a.hits || b.telling - a.telling || (b.q.rank?.score ?? 0) - (a.q.rank?.score ?? 0),
+    );
   return {
     picked: scored.slice(0, limit).map(({ q }) => ({ slug: q.slug, interest: interestOf(q) })),
     direct: (scored[0]?.hits ?? 0) > 0,
   };
 }
 
+const MODEL_NUMBER = /^(?=.{4,}$)[A-Za-z]+-?\d{2,}[A-Za-z0-9-]*$/;
+const GRADE = /^(SPF|KF|IP|USB)/i; // many products share these
+
 function nameMatcher(name: string): RegExp {
   const base = name.replace(/\s*\(.*?\)\s*/g, " ").trim() || name;
-  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Answers space names freely: "Buds4 Pro" is "Buds 4 Pro".
+  const pattern = base
+    .split(/\s+|(?<=\p{L})(?=\d)/u)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s*");
+  // A model number stands for the product: 앤커 사운드코어 P31i is 앤커 P31i.
+  const code = base.split(/\s+/).find((w) => MODEL_NUMBER.test(w) && !GRADE.test(w));
+  const names = code && code !== base ? `(?:${pattern}|${code})` : pattern;
   // Keeps "Speak" from matching "TrySpeak" and "Speaking".
-  return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, "i");
+  return new RegExp(`(?<![A-Za-z0-9])${names}(?![A-Za-z0-9])`, "i");
 }
 
 function clean(markdown: string): string {
   return markdown
+    // Google marks its sources "(노써치 리뷰 _yaUma4KtLumhiLMP4cux8Q0_31 )".
+    .replace(/\([^()\n]*_[\w-]{20,26}_\d{1,3}\s*\)/g, "")
+    .replace(/\s*_[\w-]{20,26}_\d{1,3}\s+(?=(?:은|는|이|가|을|를|와|과|의|에|에서|도|로|으로)\s)/g, "")
+    .replace(/_[\w-]{20,26}_\d{1,3}(?!\w)/g, "")
     .replace(/\(?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)\)?/g, "") // links are source credits
     .replace(/\[강조 표시 (?:시작|끝)\]/g, "")
     .replace(/\[+([^\][]*)\]+[^\][]*\]\(/g, "$1 ") // half a link, cut at a line end
@@ -75,7 +99,10 @@ function clean(markdown: string): string {
     .replace(/^[\s>#*•-]*(?:\d+\.\s+)?/gm, "")
     .replace(/\\(?=[^\w\s])/g, "") // markdown escapes: drop\-offs
     .replace(/[*_`|#]+/g, " ")
+    .replace(/(?![©®™])[\p{Extended_Pictographic}\p{RI}\u{FE0F}\u{200D}]/gu, "") // answers decorate their lists
     .replace(/\s+/g, " ")
+    // A shop card in the middle of an answer: "— $79.99 — 4.9★ (2700 reviews) — EarFun".
+    .replace(/—\s*[$￥¥₩€][^—]{1,24}—\s*[\d.]+★[^—]{0,24}(?:—\s*)?/g, "")
     .trim();
 }
 
@@ -228,28 +255,22 @@ export interface Lead {
   share: number;
 }
 
-function leader(result: QuestionResult, modelId?: string): Lead | null {
+function leader(result: QuestionResult): Lead | null {
   const totals = new Map<string, { mentions: number; trials: number }>();
   for (const cell of result.cells_4w.cells) {
-    if (modelId && cell.model_id !== modelId) continue;
     const t = totals.get(cell.entity_id) ?? { mentions: 0, trials: 0 };
     t.mentions += cell.mentions;
     t.trials += cell.trials;
     totals.set(cell.entity_id, t);
   }
   const named = new Map(result.entities.map((e) => [e.id, e]));
-  // One model is asked only a few times, so ties go to the brand named more overall.
-  const overall = (id: string) =>
-    result.cells_4w.cells.reduce((n, c) => (c.entity_id === id ? n + c.mentions : n), 0);
   let best: Lead | null = null;
-  let bestId = "";
   for (const [id, t] of totals) {
     const entity = named.get(id);
     if (!entity || t.trials === 0 || t.mentions === 0) continue;
     const share = t.mentions / t.trials;
-    if (!best || share > best.share || (share === best.share && overall(id) > overall(bestId))) {
+    if (!best || share > best.share || (share === best.share && t.mentions > best.mentions)) {
       best = { name: entity.name, slug: entity.slug, ...t, share };
-      bestId = id;
     }
   }
   return best;
@@ -266,15 +287,6 @@ export function findOpenQuestions(results: QuestionResult[], interest: Map<strin
       return lead ? [{ slug, text, lead, interest: interest.get(slug) ?? null }] : [];
     })
     .sort((a, b) => value(b) - value(a));
-}
-
-export function leadersByModel(result: QuestionResult) {
-  return result.models
-    .flatMap((m) => {
-      const lead = leader(result, m.model_id);
-      return lead ? [{ model: m.name, lead }] : [];
-    })
-    .sort((a, b) => a.lead.share - b.lead.share);
 }
 
 export function sourceTypes(citations: Citations) {

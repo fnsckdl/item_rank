@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compareBrands, describeBrand, findOpenQuestions, leadersByModel, interestLevel, openness, pickQuestions, sourceTypes } from "./analysis.ts";
+import { compareBrands, describeBrand, findOpenQuestions, interestLevel, openness, pickQuestions, sourceTypes } from "./analysis.ts";
 import type { Question, QuestionResult } from "./genrank.ts";
 
 const question = (slug: string, text: string, score = 0, status: "active" | "retired" = "active"): Question =>
@@ -72,6 +72,11 @@ test("advice to compare is not a comparison service", () => {
   assert.deepEqual(shared("Speak는 여러 회사의 상품을 한눈에 비교할 수 있습니다."), ["비교"]);
 });
 
+test("of two questions with one word each, the rarer word goes first", () => {
+  const qs = [question("a", "이어폰 추천", 90), question("b", "가성비 이어폰", 80), question("c", "운동용 헤드폰", 10)];
+  assert.deepEqual(pickQuestions("운동 이어폰", qs, 2).picked.map((p) => p.slug), ["c", "a"]);
+});
+
 test("questions people care about with a weak leader come first", () => {
   const other = { ...result, question: { slug: "p", text: "인기 질문" } };
   const order = findOpenQuestions([result, other], new Map([["q", 10], ["p", 90]]));
@@ -79,12 +84,41 @@ test("questions people care about with a weak leader come first", () => {
   assert.deepEqual([90, 50, 10].map(interestLevel), ["high", "medium", "low"]);
 });
 
-test("leaders come from four-week counts, weakest first", () => {
+test("the leader comes from four-week counts", () => {
   assert.equal(findOpenQuestions([result], new Map())[0].lead.share, 5 / 8);
-  assert.deepEqual(leadersByModel(result).map((m) => [m.model, m.lead.name]), [["M2", "듀오링고"], ["M1", "Speak"]]);
   assert.deepEqual([0.34, 0.35, 0.6].map(openness), ["open", "contested", "held"]);
 });
 
 test("sourceTypes handles a category without answers", () => {
   assert.deepEqual(sourceTypes({ week_start: null, answers: [], types: [], domains: [] }), []);
+});
+
+test("describeBrand knows a brand by other spellings of its name", () => {
+  const answer = [
+    "- **갤럭시 사용자:** 갤럭시 버즈4 프로가 좋습니다. AirPods Pro 3 and Samsung Galaxy Buds4 Pro are the best.",
+    "- **가성비:** 앤커 사운드코어 P31i가 자주 꼽힙니다. QCY 멜로버즈는 앱 연결이 번거롭습니다.",
+  ].join("\n");
+  const names = ["Apple AirPods Pro 3", "Samsung Galaxy Buds 4 Pro", "앤커 P31i", "QCY 멜로버즈"];
+  const about = (name: string) => describeBrand(answer, name, names.filter((n) => n !== name));
+  assert.equal(about("Apple AirPods Pro 3"), "");
+  assert.equal(about("QCY 멜로버즈"), "QCY 멜로버즈는 앱 연결이 번거롭습니다.");
+  assert.equal(about("앤커 P31i"), "가성비: 앤커 사운드코어 P31i가 자주 꼽힙니다.");
+});
+
+test("describeBrand leaves out what decorates an answer, not a trademark", () => {
+  assert.equal(
+    describeBrand("🍎 에어팟™: ✅ 주변 소음을 아주 잘 막아 주는 이어폰입니다.", "에어팟", []),
+    "에어팟™: 주변 소음을 아주 잘 막아 주는 이어폰입니다.",
+  );
+});
+
+test("describeBrand drops Google's source marks", () => {
+  assert.equal(
+    describeBrand("- 에어팟: 주변 소음을 아주 잘 막아 주는 무선 이어폰입니다 (노써치 리뷰 _yaUma4KtLumhiLMP4cux8Q0_31 )", "에어팟", []),
+    "에어팟: 주변 소음을 아주 잘 막아 주는 무선 이어폰입니다",
+  );
+  assert.equal(
+    describeBrand("헤이딜러 _faAma9HuKJifqtsPv6-r4A8_38 에 차 사진을 올리고 여러 견적을 받아 비교합니다.", "헤이딜러", []),
+    "헤이딜러에 차 사진을 올리고 여러 견적을 받아 비교합니다.",
+  );
 });

@@ -17,6 +17,7 @@ test("a negative feature stays whole", () => {
   assert.deepEqual(read("안 매운 떡볶이"), ["떡볶이", "안 매운"]);
   assert.deepEqual(read("먼지 없는 휴지"), ["휴지", "먼지 없는"]);
   assert.deepEqual(read("대나무 안 찢어지는 휴지"), ["휴지", "대나무", "안 찢어지는"]);
+  assert.deepEqual(read("소음 적은 청소기"), ["청소기", "소음 적은"]);
   assert.deepEqual(read("안마하는 의자"), ["의자", "안마"]);
   assert.deepEqual(read("길을 안내하는 로봇").at(0), "로봇");
 });
@@ -28,6 +29,7 @@ test("texts say it in their own way, and the reverse does not count", () => {
   assert.ok(!says("매운 떡볶이", "안 매운"));
   for (const t of ["먼지 안나는 휴지", "먼지 날림이 적은", "먼지없는 휴지"]) assert.ok(says(t, "먼지 안 날리는"), t);
   assert.ok(!says("먼지가 많이 나는 휴지", "먼지 안 날리는"));
+  assert.ok(says("소음이 적고 가볍습니다", "소음 적은"));
   assert.ok(!says("흡수력이 없습니다", "냄새 안 나는"));
   assert.ok(contradicts("먼지없는 물에잘녹는 휴지", ["물에 안 젖는"]));
   assert.ok(!contradicts("물에 잘 풀어지지 않는 휴지", ["물에 안 젖는"]));

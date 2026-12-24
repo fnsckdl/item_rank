@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { MIN_IDEA, normalizeIdea, stripRequest } from "@/lib/idea";
-import { SITE_LINE, SITE_NAME } from "@/lib/site";
 
 const font = readFile(join(process.cwd(), "assets/IBMPlexSansKR-Bold.ttf"));
 const LONGEST = 40;
@@ -32,18 +31,25 @@ export async function GET(request: Request) {
           wordBreak: "keep-all",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          {shown && (
-            <div style={{ fontSize: shown.length > 20 ? 64 : 84, lineHeight: 1.25, color: "#a9ecdf" }}>
-              {shown}
-            </div>
-          )}
-          <div style={{ fontSize: shown ? 104 : 136, lineHeight: 1.25, marginTop: shown ? 12 : 60 }}>
-            {SITE_NAME}
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 76, lineHeight: 1.3 }}>
+          <div>내 창업 아이템</div>
+          <div
+            style={{
+              display: "flex",
+              alignSelf: "stretch",
+              borderBottom: "6px solid #ffffff",
+              fontSize: shown.length > 22 ? 58 : shown.length > 14 ? 76 : 104,
+              minHeight: 140,
+              alignItems: "flex-end",
+              color: "#ffe066",
+            }}
+          >
+            {shown}
           </div>
+          <div style={{ marginTop: 12 }}>이미 있나?</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 34, lineHeight: 1.5 }}>
-          <div>{SITE_LINE}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30 }}>
+          <div>한국, 북미, 일본에서 찾아드립니다</div>
           <div style={{ color: "#a9ecdf" }}>Source: GenRank.com</div>
         </div>
       </div>

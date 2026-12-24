@@ -10,6 +10,7 @@ const HOUR = 60 * 60;
 // edition is out: every week for the Korean index, every month for the others.
 const KEEP_SECONDS = 35 * 24 * HOUR;
 const EDITION_CHECK_SECONDS = 6 * HOUR;
+const GIVE_UP_MS = 15_000;
 
 export type Language = "ko" | "en" | "ja";
 
@@ -25,6 +26,15 @@ export class GenRankError extends Error {
   }
 }
 
+// One page takes several calls in a row. After one that could not be answered, the others get
+// the same error at once for a while: nobody waits for each to fail, and none is spent in vain.
+let refused: { error: GenRankError; at: number; seconds: number } | null = null;
+
+function refuse(error: GenRankError, seconds: number): GenRankError {
+  refused = { error, at: Date.now(), seconds };
+  return error;
+}
+
 async function request<T>(
   path: string,
   language: Language,
@@ -33,6 +43,12 @@ async function request<T>(
   const key = process.env.GENRANK_API_KEY;
   if (!key) {
     throw new GenRankError(500, "MISSING_KEY", "GENRANK_API_KEY is not set");
+  }
+
+  const passed = refused ? (Date.now() - refused.at) / 1000 : 0;
+  if (refused && passed < refused.seconds) {
+    const { status, code, message, retryAfterSeconds: left } = refused.error;
+    throw new GenRankError(status, code, message, left && Math.ceil(left - passed));
   }
 
   const url = new URL(BASE_URL + path);
@@ -44,17 +60,25 @@ async function request<T>(
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${key}` },
     cache: "no-store", // kept per edition below
+    signal: AbortSignal.timeout(GIVE_UP_MS),
+  }).catch((cause) => {
+    throw refuse(new GenRankError(503, "NO_ANSWER", `GenRank did not answer: ${cause}`), 10);
   });
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    const retryAfter = Number(res.headers.get("retry-after"));
-    throw new GenRankError(
+    const retryAfter = Number(res.headers.get("retry-after")) || undefined;
+    const error = new GenRankError(
       res.status,
       body?.code ?? "UNKNOWN",
       body?.error ?? `GenRank API answered ${res.status}`,
-      retryAfter || undefined,
+      retryAfter,
     );
+    // The minute's limit, the day's, or a server that is down: not this one call's fault.
+    if (error.code === "RATE_LIMITED") refuse(error, retryAfter ?? 60);
+    else if (error.code === "QUOTA_EXCEEDED") refuse(error, 60);
+    else if (res.status > 500) refuse(error, 10);
+    throw error;
   }
   return res.json();
 }

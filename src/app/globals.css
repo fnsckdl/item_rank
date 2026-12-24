@@ -11,6 +11,7 @@
   --accent: #00695a;
   --accent-hover: #005044;
   --on-accent: #ffffff;
+  --mark: #ffe066;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +25,7 @@
     --accent: #5fd0ba;
     --accent-hover: #83dfcd;
     --on-accent: #08201b;
+    --mark: #5e4f00;
   }
 }
 
@@ -37,6 +39,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);
+  --color-mark: var(--mark);
   --font-sans: var(--font-plex-kr), "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
 }
 
@@ -45,6 +48,27 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Japanese has no spaces to break a line at. */
+:lang(ja) {
+  font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+  word-break: normal;
+}
+
+/* The blank to fill in: a line under every row the idea takes up. */
+.blank {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(1lh - 3px),
+    var(--foreground) calc(1lh - 3px) 1lh
+  );
+}
+
+.blank:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
 }
 
 :focus-visible {

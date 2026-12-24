@@ -1,9 +1,16 @@
 import "server-only";
-import { markAll, marker, unmark, untranslated, type AbroadLanguage } from "./abroad";
+import { cache } from "react";
+import {
+  directionsAbroad,
+  markAll,
+  marker,
+  marketWords,
+  unmark,
+  untranslated,
+  type AbroadLanguage,
+} from "./abroad";
 import {
   compareBrands,
-  findOpenQuestions,
-  leadersByModel,
   pickQuestions,
   says,
   sourceTypes,
@@ -34,7 +41,7 @@ import {
   vocabularyOf,
   type Understanding,
 } from "./idea";
-import { variantsOf } from "./variants";
+import { askedAsIs, variantsOf } from "./variants";
 import { describeAll, scoreBrands, splitBrands, weigh, weighByMarket } from "./score";
 
 export async function searchIdea(typed: string) {
@@ -119,7 +126,7 @@ export async function weighMarket(
 ) {
   if (!category) {
     const brands = scoreBrands(understanding, null, [], entities, new Map());
-    return { ...splitBrands(brands, understanding), weights: weigh(understanding), variants: [], market: null, missing: [] as string[] };
+    return { ...splitBrands(brands, understanding), weights: weigh(understanding), asIs: null, variants: [], market: null, missing: [] as string[] };
   }
   const [ranking, { questions }] = await Promise.all([
     getRankings("ko", category.key, 100),
@@ -129,6 +136,7 @@ export async function weighMarket(
   const slugs = picked.map((p) => p.slug);
   const { results } = slugs.length ? await getQuestionResults("ko", slugs) : { results: [] };
   const ordered = slugs.flatMap((slug) => results.find((r) => r.question.slug === slug) ?? []);
+  const interest = new Map(picked.map((p) => [p.slug, p.interest]));
 
   const weights = weighByMarket(understanding, questions.map((q) => q.text));
   const brands = scoreBrands(
@@ -144,7 +152,8 @@ export async function weighMarket(
     weights,
     /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
     missing: unasked(understanding, questions.map((q) => q.text)),
-    variants: variantsOf(understanding, ordered, new Map(picked.map((p) => [p.slug, p.interest]))),
+    asIs: askedAsIs(idea, understanding, ordered, interest),
+    variants: variantsOf(idea, understanding, ordered, interest),
     market: {
       total: ranking.total,
       week: ranking.week_start,
@@ -154,25 +163,31 @@ export async function weighMarket(
   };
 }
 
+/** Three questions a language gave the same verdicts as five, for four calls less. */
+const QUESTIONS_ABROAD = 3;
+
 /**
  * The same market in North America or Japan; null when GenRank has no brands there.
- * Costs up to seven calls, so it runs only when asked for.
+ * Kept for the length of a request, because two parts of the page read it.
  */
-export async function weighAbroad(
+export const weighAbroad = cache(async (
   idea: string,
   understanding: Understanding,
   category: CategoryRef,
   language: AbroadLanguage,
-) {
-  const local = (await getCategories(language)).categories.find((c) => c.key === category.key);
+) => {
+  const { categories } = await getCategories(language);
+  const local = categories.find((c) => c.key === category.key);
   if (!local || local.brands === 0) return null;
-  const [ranking, { questions }] = await Promise.all([
+  const [ranking, { questions }, korean] = await Promise.all([
     getRankings(language, category.key, 100),
     getQuestions(language, category.key),
+    getQuestions("ko", category.key),
   ]);
-  const mark = marker(understanding.keywords, language);
+  const markets = marketWords(categories);
+  const mark = marker(understanding.keywords, language, markets);
   const marked = questions.map((q) => ({ ...q, text: mark(q.text) }));
-  const slugs = pickQuestions(idea, marked, 5).picked.map((p) => p.slug);
+  const slugs = pickQuestions(idea, marked, QUESTIONS_ABROAD).picked.map((p) => p.slug);
   const { results } = slugs.length
     ? await getQuestionResults(language, slugs)
     : { results: [] };
@@ -190,10 +205,12 @@ export async function weighAbroad(
   }));
   return {
     ...splitBrands(brands, understanding),
-    unknown: untranslated(understanding, category, language),
+    unknown: untranslated(understanding, category, language, markets),
+    missing: unasked(understanding, marked.map((q) => q.text)),
+    directions: directionsAbroad(idea, understanding, questions, korean.questions, language),
     week: ranking.week_start,
   };
-}
+});
 
 export async function analyzeIdea(idea: string, categoryKey: string) {
   const [{ questions }, citations] = await Promise.all([
@@ -218,8 +235,6 @@ export async function analyzeIdea(idea: string, categoryKey: string) {
     week: main.week_start,
     interest: interest.get(main.question.slug) ?? null,
     comparison: compareBrands(idea, main),
-    openQuestions: findOpenQuestions(results, interest),
-    models: leadersByModel(main),
     sources: citations && { week: citations.week_start, types: sourceTypes(citations), domains: citations.domains.filter((d) => d.domain !== "genrank.com") },
   };
 }
@@ -230,7 +245,9 @@ export function errorMessage(error: unknown): string {
       return `요청이 몰려 잠시 멈췄습니다. ${error.retryAfterSeconds ?? 60}초 뒤에 다시 검색해 주세요.`;
     }
     if (error.code === "QUOTA_EXCEEDED") {
-      return "오늘 쓸 수 있는 조회 횟수를 모두 썼습니다. 내일 다시 검색해 주세요.";
+      return (error.retryAfterSeconds ?? 0) > 24 * 60 * 60
+        ? "이번 달에 쓸 수 있는 조회 횟수를 모두 썼습니다. 다음 달 1일에 다시 검색해 주세요."
+        : "오늘 쓸 수 있는 조회 횟수를 모두 썼습니다. 내일 다시 검색해 주세요.";
     }
   }
   return "GenRank 데이터를 불러오지 못했습니다. 잠시 뒤에 다시 검색해 주세요.";
