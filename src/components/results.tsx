@@ -2,23 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getRankings, type CategoryRef, type Entity } from "@/lib/genrank";
 import { errorMessage, searchIdea } from "@/lib/search";
-
-export function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-lg border border-line bg-surface px-4 py-3">{children}</p>;
-}
-
-export function Skeleton({ label, rows }: { label: string; rows: number }) {
-  return (
-    <div role="status">
-      <p className="mb-3 text-muted">{label}</p>
-      <div aria-hidden className="space-y-2 motion-safe:animate-pulse">
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="h-12 rounded-lg bg-line" />
-        ))}
-      </div>
-    </div>
-  );
-}
+import { Analysis } from "./analysis";
+import { Notice, Skeleton } from "./feedback";
 
 function siteUrl(website: string | null): URL | null {
   if (!website) return null;
@@ -138,8 +123,8 @@ export async function Results({ idea, categoryKey }: { idea: string; categoryKey
           </ul>
         ) : (
           <p className="mt-2 text-muted">
-            GenRank에 없는 서비스일 수도 있습니다. &lsquo;무엇을 하는 앱&rsquo;처럼 풀어 쓰면 더 잘
-            찾습니다.
+            &lsquo;무엇을 하는 앱&rsquo;처럼 풀어 쓰면 더 잘 찾습니다. 가까운 경쟁자는 아래 분야
+            순위와 비교에서 확인하세요.
           </p>
         )}
       </section>
@@ -170,6 +155,15 @@ export async function Results({ idea, categoryKey }: { idea: string; categoryKey
             <Rankings category={selected} similarIds={entities.map((e) => e.id)} />
           </Suspense>
         </section>
+      )}
+
+      {selected && (
+        <Suspense
+          key={`analysis-${selected.key}`}
+          fallback={<Skeleton label="AI 답변을 비교하는 중입니다" rows={6} />}
+        >
+          <Analysis idea={idea} categoryKey={selected.key} />
+        </Suspense>
       )}
     </div>
   );

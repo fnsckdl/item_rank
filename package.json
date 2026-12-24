@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/idea.test.ts",
+    "test": "node --test \"src/lib/*.test.ts\"",
     "check:api": "node --env-file=.env.local scripts/check-genrank.mjs"
   },
   "dependencies": {

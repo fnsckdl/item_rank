@@ -115,3 +115,66 @@ export function getRankings(language: Language, categoryKey: string, limit = 20)
     rankings: Ranking[];
   }>(`/categories/${encodeURIComponent(categoryKey)}/rankings`, language, { limit });
 }
+
+export interface Question {
+  id: string;
+  slug: string;
+  text: string;
+  status: "active" | "retired";
+  rank: {
+    score: number;
+    basis: "none" | "search_only" | "estimate_only" | "combined";
+  } | null;
+}
+
+export interface QuestionResult {
+  question: { slug: string; text: string };
+  week_start: string;
+  models: { model_id: string; name: string }[];
+  responses: {
+    model_id: string;
+    response_text: string | null;
+    entities: { id: string; name: string; rank: number | null }[];
+    status: "ok" | "empty" | "failed";
+  }[];
+  cells_4w: {
+    from_week: string;
+    to_week: string;
+    cells: { model_id: string; entity_id: string; trials: number; mentions: number }[];
+  };
+  entities: { id: string; slug: string; name: string }[];
+}
+
+export interface Citations {
+  week_start: string | null;
+  answers: { model_id: string; answers: number }[];
+  types: { type: string; by_model: { model_id: string; responses: number }[] }[];
+  domains: {
+    domain: string;
+    type: string;
+    responses: number;
+    urls: { url: string; title: string | null; responses: number }[];
+  }[];
+}
+
+export function getQuestions(language: Language, categoryKey: string) {
+  return get<{ total: number; questions: Question[] }>(
+    `/categories/${encodeURIComponent(categoryKey)}/questions`,
+    language,
+    { limit: 200 },
+  );
+}
+
+/** Each question counts as one call toward the day and the month. */
+export function getQuestionResults(language: Language, slugs: string[]) {
+  return get<{ results: QuestionResult[]; missing: string[] }>("/questions/results", language, {
+    slugs: slugs.join(","),
+  });
+}
+
+export function getCitations(language: Language, categoryKey: string) {
+  return get<Citations>(`/categories/${encodeURIComponent(categoryKey)}/citations`, language, {
+    limit: 5,
+    urls: 1,
+  });
+}

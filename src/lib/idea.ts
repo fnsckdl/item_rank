@@ -66,11 +66,14 @@ export function mergeEntities(lists: Entity[][]): Entity[] {
 export function rankCategories(
   results: { query: string; categories: Category[] }[],
   entities: Entity[],
+  idea = "",
 ): CategoryRef[] {
+  // "치과 예약 플랫폼" is software for clinics, not a clinic.
+  const wantsSoftware = /앱|어플|플랫폼|사이트|프로그램|소프트웨어|솔루션/.test(idea);
   const scores = new Map<string, { ref: CategoryRef; score: number }>();
   const add = (ref: CategoryRef, score: number) => {
     const entry = scores.get(ref.key) ?? { ref, score: 0 };
-    entry.score += score;
+    entry.score += wantsSoftware && ref.key.startsWith("software-") ? score * 2 : score;
     scores.set(ref.key, entry);
   };
   for (const { query, categories } of results) {

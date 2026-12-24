@@ -43,6 +43,12 @@ test("mergeEntities puts partial name matches after matches by meaning", () => {
   assert.deepEqual(merged.map((e) => e.id), ["app", "toy"]);
 });
 
+test("rankCategories prefers software when the idea is an app", () => {
+  const results = [{ query: "치과", categories: [category("services-dental", 1), category("software-booking", 0.6)] }];
+  assert.equal(rankCategories(results, [], "치과 예약 플랫폼")[0].key, "software-booking");
+  assert.equal(rankCategories(results, [], "치과")[0].key, "services-dental");
+});
+
 test("rankCategories adds up evidence and skips categories without brands", () => {
   const ranked = rankCategories(
     [

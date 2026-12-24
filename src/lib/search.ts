@@ -1,5 +1,13 @@
 import "server-only";
-import { GenRankError, searchCategories, searchEntities } from "./genrank";
+import { compareBrands, findOpenQuestions, leadersByModel, pickQuestions, sourceTypes } from "./analysis";
+import {
+  GenRankError,
+  getCitations,
+  getQuestionResults,
+  getQuestions,
+  searchCategories,
+  searchEntities,
+} from "./genrank";
 import { buildQueries, mergeEntities, rankCategories } from "./idea";
 
 export async function searchIdea(idea: string) {
@@ -25,8 +33,37 @@ export async function searchIdea(idea: string) {
   const categories = rankCategories(
     categoryResults.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])),
     entities,
+    idea,
   );
   return { entities, categories, incomplete: failures.length > 0 };
+}
+
+export async function analyzeIdea(idea: string, categoryKey: string) {
+  const [{ questions }, citations] = await Promise.all([
+    getQuestions("ko", categoryKey),
+    // The sources are an extra: the rest of the analysis stands without them.
+    getCitations("ko", categoryKey).catch((error) => {
+      console.error("GenRank citations failed:", error);
+      return null;
+    }),
+  ]);
+  const { picked, direct } = pickQuestions(idea, questions);
+  if (picked.length === 0) return null;
+
+  const { results } = await getQuestionResults("ko", picked.map((p) => p.slug));
+  const main = picked.flatMap((p) => results.find((r) => r.question.slug === p.slug) ?? [])[0];
+  if (!main) return null;
+
+  const interest = new Map(picked.map((p) => [p.slug, p.interest]));
+  return {
+    direct,
+    question: main.question.text,
+    interest: interest.get(main.question.slug) ?? null,
+    comparison: compareBrands(idea, main),
+    openQuestions: findOpenQuestions(results, interest),
+    models: leadersByModel(main),
+    sources: citations && { types: sourceTypes(citations), domains: citations.domains.filter((d) => d.domain !== "genrank.com") },
+  };
 }
 
 export function errorMessage(error: unknown): string {

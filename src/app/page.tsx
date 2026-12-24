@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Notice, Results, Skeleton } from "@/components/results";
+import { Notice, Skeleton } from "@/components/feedback";
+import { Results } from "@/components/results";
 import { SearchForm } from "@/components/search-form";
 import { MIN_IDEA, normalizeIdea } from "@/lib/idea";
 
@@ -57,7 +58,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <Link href="/">이거 이미 있나?</Link>
       </h1>
       <p className="mt-3 mb-8 text-lg text-muted">
-        창업 아이템을 적으면 비슷한 서비스와 그 분야에서 AI가 추천하는 브랜드를 보여드립니다.
+        창업 아이템을 적으면 비슷한 서비스, 서로 다른 점, 아직 강자가 없는 빈틈을 보여드립니다.
       </p>
       <Suspense fallback={<SearchForm />}>
         <Search searchParams={searchParams} />
