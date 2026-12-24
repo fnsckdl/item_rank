@@ -83,16 +83,20 @@ async function request<T>(
   return res.json();
 }
 
+/**
+ * Next names a stored answer after the text of its loader, which every build writes anew. A bound
+ * loader has no text of its own: the key alone counts, and a new build finds what the last stored.
+ */
+function stored<T>(key: string[], seconds: number, load: () => Promise<T>): Promise<T> {
+  return unstable_cache(load.bind(null), key, { revalidate: seconds })();
+}
+
 function editions(language: Language): Promise<string[]> {
-  return unstable_cache(
-    async () => {
-      const { runs } = await request<{ runs: Run[] }>("/runs", language, { weeks: 8 });
-      const found = editionsToRead(runs, new Date());
-      return found.length > 0 ? found : ["unknown"];
-    },
-    ["genrank-editions", language],
-    { revalidate: EDITION_CHECK_SECONDS },
-  )().catch((error) => {
+  return stored(["genrank-editions", language], EDITION_CHECK_SECONDS, async () => {
+    const { runs } = await request<{ runs: Run[] }>("/runs", language, { weeks: 8 });
+    const found = editionsToRead(runs, new Date());
+    return found.length > 0 ? found : ["unknown"];
+  }).catch((error) => {
     console.error("GenRank editions failed:", error);
     return ["unknown"];
   });
@@ -106,7 +110,7 @@ async function perEdition<T>(
 ): Promise<T> {
   const [current, previous] = await editions(language);
   const from = (edition: string) =>
-    unstable_cache(load, ["genrank", language, edition, name], { revalidate: KEEP_SECONDS })();
+    stored(["genrank", language, edition, name], KEEP_SECONDS, load);
   try {
     return await from(current);
   } catch (error) {
