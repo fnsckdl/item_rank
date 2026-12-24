@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // The Korean analyzer reads its model from its own folder.
+  serverExternalPackages: ["garu-ko"],
+  outputFileTracingIncludes: { "/": ["./node_modules/garu-ko/{pkg,models}/**"] },
   partialPrefetching: true,
   turbopack: {
     rules: {

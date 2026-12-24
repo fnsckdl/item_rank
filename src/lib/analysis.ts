@@ -1,5 +1,6 @@
 import type { Citations, Question, QuestionResult } from "./genrank";
 import { compact, extractKeywords } from "./idea.ts";
+import { describes, phraseOf } from "./grammar.ts";
 import { negationOf } from "./negation.ts";
 
 // Points a service can be told apart by, read from the wording of AI answers.
@@ -23,10 +24,13 @@ const TRAITS: [string, RegExp, RegExp?][] = [
 ];
 
 const ideaTraitsOf = (text: string) => TRAITS.filter(([, re]) => re.test(text)).map(([name]) => name);
+const SENTENCE_END = /(?<=[.!?])\s+|(?<=[。！？])/;
+
 /** Whether a text says a word of the idea; "비교해 보세요" is advice, not a comparison service. */
 export function says(text: string, word: string): boolean {
   const negation = negationOf(word);
   if (negation) return negation.said.test(text);
+  if (phraseOf(word)) return text.split(SENTENCE_END).some((s) => describes(s, word));
   const strict = word === "비교" ? TRAITS.find(([name]) => name === word)?.[2] : undefined;
   return strict ? strict.test(text) : compact(text).includes(compact(word));
 }

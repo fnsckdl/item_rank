@@ -1,4 +1,5 @@
 import type { Category, CategoryRef, Entity } from "./genrank";
+import { phraseOf, read, tidy } from "./grammar.ts";
 import { spaceNegatives, takeNegatives } from "./negation.ts";
 
 export const MIN_IDEA = 2;
@@ -10,6 +11,7 @@ const GENERIC = new Set([
   "프로그램", "시스템", "솔루션", "위한", "위해", "통해", "이용", "사용", "기반", "맞춤", "맞춤형",
   "사람", "사람들", "누구나", "자동", "온라인", "모바일", "스마트", "쉽게", "간편", "추천", "있는", "없는",
   "업체", "회사", "가게", "매장", "기업", "사업", "창업",
+  "대신", "대행", "커뮤니티", "모임", "곳", "것", "거", "분", "방법", "도움",
   "만든", "만들어", "만들", "넣은", "들어간", "나온", "같은", "특별한", "새로운",
 ]);
 
@@ -26,19 +28,6 @@ const DOERS = new Set(["센터", "기사", "대행", "대행사", "전문", "전
 
 // "가구" alone means furniture, so household phrases go before splitting.
 const PHRASES = /(1인|일인|2인|맞벌이)\s*가구/g;
-
-function stem(token: string): string {
-  if (GENERIC.has(token.toLowerCase())) return "";
-  if (/^고(쳐|치[는기])/.test(token)) return "수리";
-  // 수리해주는, 수리해준, and slips like 수리해준느
-  const helping = token.match(/^(.*?)해(주|준|줄|드[리려린])\S*$/);
-  if (helping) return helping[1];
-  const verb = token.match(/^(.*?)(해주는|해|해서|하는|하기|하고)$/);
-  if (verb) return verb[1];
-  if (/는$/.test(token)) return ""; // 파는, 찾는, 알려주는
-  // 이/가/과/도 stay: 고양이, 전문가 and 피부과 end in them.
-  return token.length >= 3 ? token.replace(/(에서|에게|으로|을|를|의|에|로|와)$/, "") : token;
-}
 
 export function normalizeIdea(raw: string | string[] | undefined): string {
   const text = Array.isArray(raw) ? raw[0] : raw;
@@ -101,7 +90,7 @@ function splitWord(word: string, vocabulary: Set<string>): string {
 
 /** Puts back the spaces GenRank's search needs; people need not type them. */
 export function respace(idea: string, vocabulary: Set<string>): string {
-  return spaceNegatives(idea)
+  return spaceNegatives(tidy(idea))
     .replace(/(으로|로)(?=만[든드들])/g, "$1 ")
     .replace(new RegExp(`(?<=[가-힣]{2}[을를])(?=${[...JOBS].join("|")})`, "g"), " ")
     .replace(/(만드는|만든|해주는|하는|위한)(?=[가-힣])/g, "$1 ")
@@ -124,28 +113,33 @@ export function guessSplit(idea: string): string | null {
 export const SOFTWARE = /앱|어플|플랫폼|사이트|프로그램|소프트웨어|솔루션/;
 const SERVICE = /(앱|어플|어플리케이션|애플리케이션|플랫폼|사이트|프로그램|소프트웨어|솔루션|서비스)$/;
 
-export function extractKeywords(idea: string): string[] {
-  // One-letter words count only as the material (쌀로 만든) or the thing itself (빵, 술).
-  const material = idea.match(/(?:^|\s)([가-힣])로\s*만[든드들]/)?.[1];
-  const thing = idea.match(/(?:^|\s)([가-힣])$/)?.[1];
-  const short = [material, thing].filter((w) => w && !"것거곳게".includes(w));
-  const { rest, phrases } = takeNegatives(idea);
-  const words = rest
-    .replace(PHRASES, " ")
-    .split(/[^\p{L}\p{N}]+/u)
-    .map((w) => (material && w === `${material}로` ? material : stem(w)))
-    .filter((w) => (w.length >= 2 || short.includes(w)) && !GENERIC.has(w.toLowerCase()))
-    .map((w) => phrases.get(w) ?? w);
-  const unique = [...new Set(words.filter((w, i) => !(DOERS.has(w) && JOBS.has(words[i - 1]))))];
+/** The words of an idea in the order they matter, the thing itself last. */
+function readIdea(idea: string) {
+  const { rest, phrases } = takeNegatives(tidy(idea).replace(/(?<=[가-힣]{2}\s?)없이(?=\s)/g, "없는"));
+  const { words, job } = read(
+    rest.replace(PHRASES, " ").replace(/\s+/g, " ").trim(),
+    (w) => GENERIC.has(w.toLowerCase()),
+  );
+  const unique = [
+    ...new Set(
+      words
+        .filter((w, i) => !(DOERS.has(w) && (JOBS.has(words[i - 1]) || words[i - 1] === job)))
+        .map((w) => phrases.get(w) ?? w),
+    ),
+  ];
   // Korean puts the thing itself last, so a long idea loses its middle.
-  return unique.length > 4 ? [...unique.slice(0, 3), unique.at(-1)!] : unique;
+  return { keywords: unique.length > 4 ? [...unique.slice(0, 3), unique.at(-1)!] : unique, job };
+}
+
+export function extractKeywords(idea: string): string[] {
+  return readIdea(idea).keywords;
 }
 
 // What a service does, not what it is about: 공유 alone leads a parking idea to
 // file sharing, and 구독 leads a meal-kit idea to subscription boxes.
 const ACTIONS = new Set([
   "공유", "구독", "예약", "비교", "거래", "판매", "구매", "관리", "검색", "연결", "매칭",
-  "대여", "중개", "수거", "결제", "상담", "분석", "기록", "연습", "하루", "이용권",
+  "대여", "중개", "배송", "수거", "결제", "상담", "분석", "기록", "연습", "하루", "이용권",
 ]);
 
 /**
@@ -153,10 +147,10 @@ const ACTIONS = new Set([
  * coffee (core) made with 강아지똥 (feature).
  */
 export function understand(idea: string) {
-  const keywords = extractKeywords(idea);
+  const { keywords, job } = readIdea(idea);
   const subjects = keywords.filter((k) => !ACTIONS.has(k));
   const core = subjects.at(-1) ?? keywords.at(-1) ?? null;
-  const isJob = core !== null && JOBS.has(core) && !SOFTWARE.test(idea);
+  const isJob = core !== null && (JOBS.has(core) || core === job) && !SOFTWARE.test(idea);
   const features = keywords.filter((k) => k !== core);
   // 무선 펜슬을 수리: the job is done to one thing, 무선 펜슬, whose head is 펜슬.
   const things = isJob ? features.filter((f) => !MANNERS.has(f)) : [];
@@ -228,7 +222,7 @@ export function isMarketOf(category: CategoryRef, core: string): boolean {
 
 /** GenRank's name match, done on the category list we already hold. */
 export function matchNames(keywords: string[], categories: Category[]): CategoryMatch[] {
-  return keywords.filter((k) => !k.includes(" ")).map((query) => ({
+  return keywords.filter((k) => !k.includes(" ") && !phraseOf(k)).map((query) => ({
     query,
     categories: categories.flatMap((c): Category[] => {
       const words = c.name_ko.split(/\s+/);

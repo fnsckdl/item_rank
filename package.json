@@ -11,6 +11,7 @@
     "check:api": "node --env-file=.env.local scripts/check-genrank.mjs"
   },
   "dependencies": {
+    "garu-ko": "0.15.8",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

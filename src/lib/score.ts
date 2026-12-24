@@ -1,6 +1,7 @@
 import { describeBrand, says, shorten } from "./analysis.ts";
 import type { CategoryRef, Entity, QuestionResult, Ranking } from "./genrank";
 import { compact, isMarketOf, twistsOf, type Understanding } from "./idea.ts";
+import { phraseOf } from "./grammar.ts";
 import { negationOf, reverses } from "./negation.ts";
 
 export interface Weight {
@@ -256,7 +257,7 @@ export function scoreBrands(
         } else if (word === core && inMarket) {
           fit += share * 0.4;
           score += weight * 0.6; // a neighbouring market: 병원 예약 앱 for 치과 예약
-        } else if (word !== core && !negationOf(word)) {
+        } else if (word !== core && !negationOf(word) && !phraseOf(word)) {
           const related = twistsOf([word]).find((t) => t.length > 1 && all.includes(t));
           if (related) {
             score += weight / 2;
