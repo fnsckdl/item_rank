@@ -127,6 +127,7 @@ export function shorten(text: string, max = 170): string {
 
 export interface BrandComparison {
   id: string;
+  slug?: string;
   name: string;
   models: number;
   shared: string[];
@@ -146,6 +147,7 @@ export function compareBrands(idea: string, result: QuestionResult, limit = 5) {
       mentions.set(e.id, m);
     }
   }
+  const slugs = new Map(result.entities.map((e) => [e.id, e.slug]));
   const allNames = [...mentions.values()].map((m) => m.name);
 
   const ideaTraits = ideaTraitsOf(idea);
@@ -177,6 +179,7 @@ export function compareBrands(idea: string, result: QuestionResult, limit = 5) {
       return [
         {
           id,
+          slug: slugs.get(id),
           name: m.name,
           models: m.models.size,
           shared: [...words.filter((w) => all.includes(w)), ...ideaTraits.filter((t) => traits.includes(t))],
@@ -219,6 +222,7 @@ export function interestLevel(score: number): "high" | "medium" | "low" {
 
 export interface Lead {
   name: string;
+  slug: string;
   mentions: number;
   trials: number;
   share: number;
@@ -233,18 +237,18 @@ function leader(result: QuestionResult, modelId?: string): Lead | null {
     t.trials += cell.trials;
     totals.set(cell.entity_id, t);
   }
-  const names = new Map(result.entities.map((e) => [e.id, e.name]));
+  const named = new Map(result.entities.map((e) => [e.id, e]));
   // One model is asked only a few times, so ties go to the brand named more overall.
   const overall = (id: string) =>
     result.cells_4w.cells.reduce((n, c) => (c.entity_id === id ? n + c.mentions : n), 0);
   let best: Lead | null = null;
   let bestId = "";
   for (const [id, t] of totals) {
-    const name = names.get(id);
-    if (!name || t.trials === 0 || t.mentions === 0) continue;
+    const entity = named.get(id);
+    if (!entity || t.trials === 0 || t.mentions === 0) continue;
     const share = t.mentions / t.trials;
     if (!best || share > best.share || (share === best.share && overall(id) > overall(bestId))) {
-      best = { name, ...t, share };
+      best = { name: entity.name, slug: entity.slug, ...t, share };
       bestId = id;
     }
   }

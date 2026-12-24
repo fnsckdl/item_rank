@@ -2,10 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { readAs, type ScoredBrand, type Verdict, type Weight } from "@/lib/score";
 import type { Understanding } from "@/lib/idea";
+import { measuredIn } from "@/lib/links";
 import { errorMessage, searchIdea, weighMarket } from "@/lib/search";
 import { Abroad } from "./abroad";
 import { Analysis } from "./analysis";
 import { Notice, Skeleton } from "./feedback";
+import { GenRankLink } from "./genrank-link";
 import { Variants } from "./variants";
 
 const VERDICTS: Record<Verdict, string> = {
@@ -42,7 +44,9 @@ function CloseBrand({ brand }: { brand: ScoredBrand }) {
   return (
     <li className="py-4">
       <div className="flex items-baseline justify-between gap-4">
-        <h3 className="min-w-0 text-lg font-semibold break-words">{brand.name}</h3>
+        <h3 className="min-w-0 text-lg font-semibold break-words">
+          <GenRankLink to="brand" slug={brand.slug}>{brand.name}</GenRankLink>
+        </h3>
         <span className="shrink-0 font-semibold text-accent tabular-nums">
           일치도 {brand.fit}%
         </span>
@@ -129,8 +133,17 @@ export async function Results({
           </p>
         )}
         <Weights understanding={understanding} weights={weights} />
-        <p className="mt-4 text-sm text-muted">
-          한국 기준입니다. GenRank에 등록된 브랜드와 한국어 AI 답변만 확인했으니, 작은 가게나 해외
+        {selected && market && (
+          <p className="mt-4">
+            근거:{" "}
+            <GenRankLink to="market" slug={selected.key}>
+              GenRank {selected.name_ko} 순위
+            </GenRankLink>
+            , {measuredIn(market.week)}
+          </p>
+        )}
+        <p className="mt-2 text-sm text-muted">
+          판정과 일치도는 GenRank의 수치가 아니라 이 앱이 계산한 것입니다. 한국 기준입니다. GenRank에 등록된 브랜드와 한국어 AI 답변만 확인했으니, 작은 가게나 해외
           제품은 빠져 있을 수 있습니다.
         </p>
       </section>
@@ -227,14 +240,17 @@ export async function Results({
             <ol className="mt-2 divide-y divide-line">
               {rivals.map((r) => (
                 <li key={r.id} className="py-3">
-                  <h3 className="text-lg font-semibold break-words">{r.name}</h3>
+                  <h3 className="text-lg font-semibold break-words">
+                    <GenRankLink to="brand" slug={r.slug}>{r.name}</GenRankLink>
+                  </h3>
                   {r.quote && <p className="text-muted">{r.quote.text}</p>}
                 </li>
               ))}
             </ol>
             <p className="mt-3 text-sm text-muted">
               {selected.name_ko} 분야에서, 내 아이템과 비슷한 질문에 AI가 많이 추천한 순서입니다. 반대되는
-              특징의 브랜드는 뺐습니다. 설명은 AI 답변에서 옮겼습니다. {market.week} 주간 기준.
+              특징의 브랜드는 뺐습니다. 설명은 AI 답변에서 옮겼습니다.{" "}
+              {measuredIn(market.week)}.
             </p>
           </section>
 

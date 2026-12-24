@@ -28,6 +28,10 @@
 - 한국의 새 판은 한도가 적은 일요일을 피해 월요일부터 읽는다.
 - 한도를 다 쓰면 지난 판의 저장된 응답을 대신 쓴다.
 
+화면의 브랜드, 분야, 질문은 근거가 된 GenRank.com 페이지로 이어지고, 데이터 옆에 측정 시점을 적는다. 일치도와 판정은 GenRank의 수치가 아니라 이 앱이 계산한 것이다.
+
+아이템마다 제목, 설명, 공유 그림(`/og`)이 따로 있고 API를 부르지 않는다. 사용자가 입력한 아이템은 검색 엔진에 올리지 않는다. 배포 주소는 `SITE_URL`로 정한다(Vercel에서는 자동). 공유 그림의 글꼴은 IBM Plex Sans KR([OFL](assets/OFL.txt))이다.
+
 쓰는 API 경로: `/categories`, `/categories/{key}/rankings`, `/categories/{key}/questions`, `/categories/{key}/citations`, `/entities/search`, `/questions/results`, `/runs`
 
 API 문서: [docs/genrank-api-v2.md](docs/genrank-api-v2.md)

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_KR } from "next/font/google";
+import { SITE_LINE, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const plexKr = IBM_Plex_Sans_KR({
@@ -9,8 +10,9 @@ const plexKr = IBM_Plex_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  title: "이거 이미 있나?",
-  description: "창업 아이템과 비슷한 서비스를 AI 추천 데이터로 찾아보는 앱",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: SITE_LINE,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -21,7 +23,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <footer className="px-6 py-4 text-center text-sm text-muted">Source: GenRank.com</footer>
+        <footer className="px-6 py-4 text-center text-sm text-muted">
+          Source:{" "}
+          <a
+            href="https://www.genrank.com/ko-kr"
+            target="_blank"
+            rel="noopener"
+            className="underline underline-offset-4 hover:text-accent"
+          >
+            GenRank.com
+          </a>
+        </footer>
       </body>
     </html>
   );

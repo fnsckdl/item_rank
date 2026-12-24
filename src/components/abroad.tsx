@@ -1,9 +1,11 @@
 import type { AbroadLanguage } from "@/lib/abroad";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
+import { measuredIn } from "@/lib/links";
 import type { ScoredBrand } from "@/lib/score";
 import { errorMessage, weighAbroad } from "@/lib/search";
 import { Notice } from "./feedback";
+import { GenRankLink } from "./genrank-link";
 
 const PLACES = {
   en: { name: "북미", original: "영어" },
@@ -22,7 +24,9 @@ function Brand({ brand, language, rated }: { brand: ScoredBrand; language: Abroa
     <li className="py-3">
       <div className="flex items-baseline justify-between gap-4">
         <h4 lang={language} className="min-w-0 text-lg font-semibold break-words">
-          {brand.name}
+          <GenRankLink to="brand" slug={brand.slug} language={language}>
+            {brand.name}
+          </GenRankLink>
         </h4>
         {rated && (
           <span className="shrink-0 font-semibold text-accent tabular-nums">일치도 {brand.fit}%</span>
@@ -87,7 +91,11 @@ export async function Abroad({
         ))}
       </ul>
       <p className="mt-2 text-sm text-muted">
-        설명은 {original} AI 답변 원문입니다. {week} 기준.
+        설명은 {original} AI 답변 원문입니다. 근거:{" "}
+        <GenRankLink to="market" slug={category.key} language={language}>
+          GenRank {name} {category.name_ko} 순위
+        </GenRankLink>
+        , {measuredIn(week, language)}
       </p>
     </div>
   );

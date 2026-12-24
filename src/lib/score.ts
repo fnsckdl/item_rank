@@ -80,6 +80,8 @@ export function readAs({ core, object }: Understanding, weights: Weight[]) {
 
 export interface ScoredBrand {
   id: string;
+  /** Names its GenRank page. */
+  slug?: string;
   name: string;
   /** 0 to 100: how much of the idea this brand covers, each word counted as said or not. */
   score: number;
@@ -98,6 +100,7 @@ export type Verdict = "exists" | "similar" | "none";
 
 export interface Described {
   name: string;
+  slug?: string;
   texts: { text: string; model: string }[];
   /** Questions whose answers name the brand, with how often in four weeks. */
   questions: { text: string; mentions: number }[];
@@ -150,15 +153,16 @@ export function describeAll(results: QuestionResult[]): Map<string, Described> {
   const brands = new Map<string, Described>();
   for (const result of results) {
     const models = new Map(result.models.map((m) => [m.model_id, m.name]));
-    const named = new Map(result.entities.map((e) => [e.id, e.name]));
+    const named = new Map(result.entities.map((e) => [e.id, e]));
     const mentions = new Map<string, number>();
     for (const c of result.cells_4w.cells) {
       if (c.mentions > 0) mentions.set(c.entity_id, (mentions.get(c.entity_id) ?? 0) + c.mentions);
     }
     for (const [id, count] of mentions) {
-      const name = named.get(id);
-      if (!name) continue;
-      const brand = brands.get(id) ?? { name, texts: [], questions: [] };
+      const entity = named.get(id);
+      if (!entity) continue;
+      const { name, slug } = entity;
+      const brand = brands.get(id) ?? { name, slug, texts: [], questions: [] };
       brand.questions.push({ text: result.question.text, mentions: count });
       brands.set(id, brand);
     }
@@ -167,7 +171,7 @@ export function describeAll(results: QuestionResult[]): Map<string, Described> {
       const names = answer.entities.map((e) => e.name);
       for (const e of answer.entities) {
         const text = describeBrand(answer.response_text, e.name, names.filter((n) => n !== e.name));
-        const brand = brands.get(e.id) ?? { name: e.name, texts: [], questions: [] };
+        const brand = brands.get(e.id) ?? { name: e.name, slug: named.get(e.id)?.slug, texts: [], questions: [] };
         if (text) brand.texts.push({ text, model: models.get(answer.model_id) ?? answer.model_id });
         brands.set(e.id, brand);
       }
@@ -200,6 +204,7 @@ export function scoreBrands(
     ...entities.map((e): [string, string] => [e.id, e.name]),
   ]);
   const found = new Map(entities.map((e) => [e.id, e]));
+  const slugs = new Map([...rankings, ...entities].map((e) => [e.id, e.slug]));
   const coreMarket = Boolean(category && core && isMarketOf(category, core));
   // In the market of the core, every question is about the core.
   const mentionsFor = (d: Described | undefined, word: string) =>
@@ -283,6 +288,7 @@ export function scoreBrands(
         : null;
       return [{
         id,
+        slug: slugs.get(id) ?? described.get(id)?.slug,
         name,
         score: Math.round(score),
         fit: Math.round(fit),

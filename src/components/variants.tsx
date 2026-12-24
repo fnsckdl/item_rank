@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { interestLevel } from "@/lib/analysis";
+import { measuredIn } from "@/lib/links";
 import type { Variant } from "@/lib/variants";
 import { KeepButton } from "./candidates";
+import { GenRankLink } from "./genrank-link";
 
 const TAKEN = {
   open: "뚜렷한 강자 없음",
@@ -53,12 +55,16 @@ export function Variants({
                 </p>
               </div>
               <p className="mt-1">
-                AI 답변의 {share}%가 <strong>{v.lead.name}</strong> 추천
+                AI 답변의 {share}%가 <strong>
+                  <GenRankLink to="brand" slug={v.lead.slug}>{v.lead.name}</GenRankLink>
+                </strong>{" "}
+                추천
               </p>
               <span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-line">
                 <span className="block h-full bg-accent" style={{ width: `${share}%` }} />
               </span>
-              <p className="mt-2 text-sm text-muted">사람들이 묻는 말: {v.question}</p>
+              <p className="mt-2 text-sm text-muted">사람들이 묻는 말:{" "}
+                <GenRankLink to="question" slug={v.slug}>{v.question}</GenRankLink></p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href={{ pathname: "/", query: { q: v.name } }}
@@ -68,14 +74,14 @@ export function Variants({
                 >
                   이걸로 바꿔보기
                 </Link>
-                <KeepButton candidate={{ name: v.name, leader: v.lead.name, share, week }} />
+                <KeepButton candidate={{ name: v.name, leader: v.lead.name, leaderSlug: v.lead.slug, share, week }} />
               </div>
             </li>
           );
         })}
       </ul>
       <p className="mt-2 text-sm text-muted">
-        같은 질문을 AI에게 4주 동안 물어 1위 브랜드가 나온 비율입니다. {week} 주간 기준. 강자가 없다는
+        같은 질문을 AI에게 4주 동안 물어 1위 브랜드가 나온 비율입니다. {measuredIn(week)}. 강자가 없다는
         것이 잘 팔린다는 뜻은 아닙니다.
       </p>
     </section>

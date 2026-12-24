@@ -202,6 +202,7 @@ export function markAll(described: Map<string, Described>, mark: (text: string) 
     [...described].map(([id, d]): [string, Described] => [
       id,
       {
+        ...d,
         name: mark(d.name),
         texts: d.texts.map((t) => ({ ...t, text: mark(t.text) })),
         questions: d.questions.map((q) => ({ ...q, text: mark(q.text) })),

@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { measuredIn } from "@/lib/links";
+import { GenRankLink } from "./genrank-link";
 
 /** An idea the visitor keeps, with what the market looked like that week. */
 export interface Candidate {
   name: string;
   leader: string;
+  /** Missing from ideas kept before links were added. */
+  leaderSlug?: string;
   /** Percent of AI answers naming the leader. */
   share: number;
   week: string;
@@ -104,7 +108,8 @@ export function Candidates() {
                   {c.name}
                 </Link>
                 <p className="text-sm text-muted">
-                  1위 {c.leader} {c.share}% ({c.week} 주간)
+                  1위 <GenRankLink to="brand" slug={c.leaderSlug}>{c.leader}</GenRankLink> {c.share}% (
+                  {measuredIn(c.week)})
                 </p>
               </div>
               <button

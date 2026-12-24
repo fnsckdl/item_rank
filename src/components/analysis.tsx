@@ -1,6 +1,8 @@
 import { interestLevel, openness, type BrandComparison, type Lead } from "@/lib/analysis";
+import { measuredIn } from "@/lib/links";
 import { analyzeIdea, errorMessage } from "@/lib/search";
 import { Notice } from "./feedback";
+import { GenRankLink } from "./genrank-link";
 
 const OPENNESS = { open: "강자 없음", contested: "경쟁 중", held: "강자 뚜렷" };
 const INTEREST = { high: "높음", medium: "보통", low: "낮음" };
@@ -31,7 +33,9 @@ function Brand({ brand, answers }: { brand: BrandComparison; answers: number }) 
   return (
     <li className="py-5">
       <div className="flex items-baseline justify-between gap-4">
-        <h3 className="min-w-0 text-lg font-semibold break-words">{brand.name}</h3>
+        <h3 className="min-w-0 text-lg font-semibold break-words">
+          <GenRankLink to="brand" slug={brand.slug}>{brand.name}</GenRankLink>
+        </h3>
         <p className="shrink-0 text-sm text-muted tabular-nums">
           AI {answers}개 중 {brand.models}개가 추천
         </p>
@@ -80,8 +84,14 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
         </h2>
         <p className="mt-2 text-muted">
           {data.direct ? "내 아이템과 가장 가까운 질문" : "딱 맞는 질문이 없어 이 분야의 대표 질문"}인{" "}
-          <strong className="text-foreground">&ldquo;{data.question}&rdquo;</strong>에 AI가 답한
-          내용을 비교했습니다. 언급되지 않았다고 그 기능이 없다는 뜻은 아닙니다.
+          <strong className="text-foreground">
+            &ldquo;
+            <GenRankLink to="question" slug={data.question.slug}>{data.question.text}</GenRankLink>
+            &rdquo;
+          </strong>
+          에 AI가 답한
+          내용을 비교했습니다. 언급되지 않았다고 그 기능이 없다는 뜻은 아닙니다.{" "}
+          {measuredIn(data.week)}.
         </p>
 
         {brands.length > 0 ? (
@@ -152,14 +162,16 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
               {openQuestions.map((q) => (
                 <li key={q.slug} className="py-4">
                   <div className="flex items-baseline justify-between gap-4">
-                    <span className="min-w-0 font-semibold">{q.text}</span>
+                    <span className="min-w-0 font-semibold">
+                      <GenRankLink to="question" slug={q.slug}>{q.text}</GenRankLink>
+                    </span>
                     <span className="shrink-0 text-sm font-semibold text-accent">
                       {OPENNESS[openness(q.lead.share)]}
                     </span>
                   </div>
                   <p className="text-sm text-muted">
                     관심도 {q.interest === null ? "집계 전" : `${Math.round(q.interest)}점`}, 1위{" "}
-                    {q.lead.name}: 4주간 답변 {q.lead.trials}개 중 {q.lead.mentions}개에 등장(
+                    <GenRankLink to="brand" slug={q.lead.slug}>{q.lead.name}</GenRankLink>: 4주간 답변 {q.lead.trials}개 중 {q.lead.mentions}개에 등장(
                     {percent(q.lead.share)})
                   </p>
                   <Share lead={q.lead} />
@@ -176,7 +188,7 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
         {models.length > 0 && (
           <>
             <h3 className="mt-8 text-lg font-semibold">AI마다 가장 많이 추천하는 브랜드</h3>
-            <p className="text-muted">&ldquo;{data.question}&rdquo; 기준, 최근 4주</p>
+            <p className="text-muted">&ldquo;{data.question.text}&rdquo; 기준, 최근 4주. {measuredIn(data.week)}</p>
             <table className="mt-2 w-full text-left">
               <thead className="text-sm text-muted">
                 <tr>
@@ -189,7 +201,9 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
                 {models.map((m) => (
                   <tr key={m.model}>
                     <th scope="row" className="py-3 pr-3 font-normal">{m.model}</th>
-                    <td className="py-3 pr-3 break-words">{m.lead.name}</td>
+                    <td className="py-3 pr-3 break-words">
+                      <GenRankLink to="brand" slug={m.lead.slug}>{m.lead.name}</GenRankLink>
+                    </td>
                     <td className="py-3 text-right whitespace-nowrap tabular-nums">
                       {m.lead.trials}번 중 {m.lead.mentions}번
                     </td>
@@ -209,6 +223,7 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
                 ` 종류로는 ${sources.types
                   .map((t) => `${SOURCES[t.type] ?? t.type} ${percent(t.share)}`)
                   .join(", ")} 순입니다.`}
+              {sources.week && ` ${measuredIn(sources.week)}.`}
             </p>
             <ul className="mt-2 divide-y divide-line">
               {sources.domains.map((d) => {

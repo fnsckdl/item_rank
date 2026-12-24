@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // The Korean analyzer reads its model from its own folder.
   serverExternalPackages: ["garu-ko"],
-  outputFileTracingIncludes: { "/": ["./node_modules/garu-ko/{pkg,models}/**"] },
+  outputFileTracingIncludes: {
+    "/": ["./node_modules/garu-ko/{pkg,models}/**"],
+    "/og": ["./node_modules/garu-ko/{pkg,models}/**", "./assets/*.ttf"],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

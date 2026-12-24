@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Candidates } from "@/components/candidates";
@@ -5,16 +6,29 @@ import { Notice, Skeleton } from "@/components/feedback";
 import { Results } from "@/components/results";
 import { SearchForm } from "@/components/search-form";
 import { MIN_IDEA, normalizeIdea, stripRequest } from "@/lib/idea";
-
-const EXAMPLES = [
-  "무선 이어폰",
-  "강아지똥으로 만드는 커피",
-  "AI로 영어 회화를 연습하는 앱",
-  "중고 명품을 거래하는 앱",
-  "반려동물 보험을 비교하는 서비스",
-];
+import { EXAMPLES, SITE_LINE, SITE_NAME } from "@/lib/site";
 
 type SearchParams = PageProps<"/">["searchParams"];
+
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  const typed = normalizeIdea((await searchParams).q);
+  const idea = typed.length >= MIN_IDEA ? stripRequest(typed) : "";
+  const title = idea ? `${idea}: ${SITE_NAME}` : SITE_NAME;
+  const description = idea
+    ? `'${idea}' 아이템이 이미 있는지, 경쟁사와 비슷한 브랜드는 어디인지 GenRank.com 데이터로 확인하세요.`
+    : `${SITE_LINE}. GenRank.com의 AI 추천 데이터로 확인합니다.`;
+  const query = idea ? `?${new URLSearchParams({ q: idea })}` : "";
+  const image = { url: `/og${query}`, width: 1200, height: 630, alt: title };
+  return {
+    title,
+    description,
+    alternates: { canonical: `/${query}` },
+    // An idea someone typed is theirs: only our own examples belong in search engines.
+    robots: idea && !EXAMPLES.includes(idea) ? { index: false, follow: false } : undefined,
+    openGraph: { type: "website", locale: "ko_KR", siteName: SITE_NAME, url: `/${query}`, title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}
 
 async function Search({ searchParams }: { searchParams: SearchParams }) {
   const { q, c, detail, abroad } = await searchParams;

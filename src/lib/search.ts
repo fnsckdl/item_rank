@@ -214,12 +214,13 @@ export async function analyzeIdea(idea: string, categoryKey: string) {
   const interest = new Map(picked.map((p) => [p.slug, p.interest]));
   return {
     direct,
-    question: main.question.text,
+    question: main.question,
+    week: main.week_start,
     interest: interest.get(main.question.slug) ?? null,
     comparison: compareBrands(idea, main),
     openQuestions: findOpenQuestions(results, interest),
     models: leadersByModel(main),
-    sources: citations && { types: sourceTypes(citations), domains: citations.domains.filter((d) => d.domain !== "genrank.com") },
+    sources: citations && { week: citations.week_start, types: sourceTypes(citations), domains: citations.domains.filter((d) => d.domain !== "genrank.com") },
   };
 }
 
