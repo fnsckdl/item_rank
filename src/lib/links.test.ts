@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { genrankPage, measuredIn } from "./links.ts";
+import { genrankPage, measuredIn, mondayAfter, weekName } from "./links.ts";
 
 test("points at the GenRank page of each edition", () => {
   // Addresses GenRank answers themselves cite.
@@ -13,4 +13,10 @@ test("says when the data was measured", () => {
   assert.equal(measuredIn("2026-12-20"), "2026년 12월 20일 주 측정");
   assert.equal(measuredIn("2026-12-06", "ja"), "2026년 12월 측정");
   assert.equal(measuredIn("unknown"), "unknown");
+});
+
+test("names a week, and the Monday its successor is read", () => {
+  assert.equal(weekName("2026-12-20"), "12월 20일 주");
+  assert.equal(mondayAfter("2026-12-20"), "12월 28일 월요일");
+  assert.equal(mondayAfter("2026-12-27"), "1월 4일 월요일");
 });

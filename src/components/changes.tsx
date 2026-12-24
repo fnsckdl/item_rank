@@ -2,35 +2,35 @@ import Link from "next/link";
 import { interestLevel } from "@/lib/analysis";
 import { measuredIn } from "@/lib/links";
 import type { Variant } from "@/lib/variants";
-import { KeepButton, type Candidate } from "./candidates";
 import { Changed } from "./changed";
 import { GenRankLink } from "./genrank-link";
+import { KeepButton } from "./keep-button";
+import type { Kept } from "./kept-store";
 import { Mark } from "./mark";
 import { MoreList } from "./more-list";
 
 const INTEREST = { high: "관심 높음", medium: "관심 보통", low: "관심 낮음" };
 const FIRST = 3;
 
-export function Actions({ from, candidate }: { from?: string; candidate: Candidate }) {
+export function Actions({ from, item }: { from: string; item: Kept }) {
   return (
     <div className="col-start-2 flex flex-wrap items-center gap-2 md:col-start-auto md:justify-end">
-      {from !== undefined && (
-        <Link
-          href={{ pathname: "/item", query: { q: candidate.name, from } }}
-          prefetch={false}
-          rel="nofollow"
-          aria-label={`${candidate.name}, 이걸로 확인`}
-          className="flex min-h-11 items-center rounded-sm border border-line-strong px-3 font-semibold hover:border-accent hover:text-accent"
-        >
-          이걸로 확인
-        </Link>
-      )}
-      <KeepButton candidate={candidate} />
+      <Link
+        href={{ pathname: "/item", query: { q: item.name, from } }}
+        prefetch={false}
+        rel="nofollow"
+        aria-label={`${item.name}, 이걸로 확인`}
+        className="flex min-h-11 items-center rounded-sm border border-line-strong px-3 font-semibold hover:border-accent hover:text-accent"
+      >
+        이걸로 확인
+      </Link>
+      <KeepButton item={item} />
     </div>
   );
 }
 
-function Row({ variant, week, from }: { variant: Variant; week: string; from?: string }) {
+/** Without `from`, the idea as it is: nothing to try, and kept from above. */
+function Row({ variant, from }: { variant: Variant; from?: string }) {
   const { name, changed, lead, openness, interest, question, slug } = variant;
   const share = Math.round(lead.share * 100);
   return (
@@ -60,10 +60,7 @@ function Row({ variant, week, from }: { variant: Variant; week: string; from?: s
           )}
         </span>
       </p>
-      <Actions
-        from={from}
-        candidate={{ name, leader: lead.name, leaderSlug: lead.slug, share, week }}
-      />
+      {from !== undefined && <Actions from={from} item={{ name }} />}
     </li>
   );
 }
@@ -90,8 +87,8 @@ export function Changes({
         <MoreList
           first={FIRST + (asIs ? 1 : 0)}
           items={[
-            ...(asIs ? [<Row key="as-is" variant={asIs} week={week} />] : []),
-            ...variants.map((v) => <Row key={v.slug} variant={v} week={week} from={original} />),
+            ...(asIs ? [<Row key="as-is" variant={asIs} />] : []),
+            ...variants.map((v) => <Row key={v.slug} variant={v} from={original} />),
           ]}
         />
       </div>

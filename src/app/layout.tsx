@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_KR } from "next/font/google";
 import Link from "next/link";
-import { KeptLink } from "@/components/candidates";
+import { KeptLink } from "@/components/keep-button";
 import { Mark } from "@/components/mark";
 import { SITE_LINE, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";

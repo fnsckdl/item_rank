@@ -102,10 +102,7 @@ export async function AbroadDirections({ asked, original }: { asked: Asked; orig
                 </GenRankLink>
               </p>
             </div>
-            <Actions
-              from={original}
-              candidate={{ name: d.name, place: PLACES[d.language].name }}
-            />
+            <Actions from={original} item={{ name: d.name, place: PLACES[d.language].name }} />
           </li>
         ))}
       </ul>

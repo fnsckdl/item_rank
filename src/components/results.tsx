@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { isSundayInKorea } from "@/lib/editions";
@@ -10,6 +11,7 @@ import { Analysis } from "./analysis";
 import { Changes } from "./changes";
 import { Notice, Skeleton } from "./feedback";
 import { Tips } from "./help";
+import { KeepIdea } from "./keep-button";
 import { Place, PlacePending } from "./place";
 
 const LOOKING = "찾는 중입니다";
@@ -108,7 +110,7 @@ export async function Results({
       </div>
     );
   }
-  const { understanding, categories, incomplete } = search;
+  const { understanding, categories, failure } = search;
   const { selected, market, weights, asIs, variants, verdict, close, rivals, missing } = weighed;
   if (!selected || !market) {
     return (
@@ -123,6 +125,7 @@ export async function Results({
   }
 
   const asked = { idea: search.idea, understanding, category: selected };
+  await io(); // the day of the visit, not of a page made ahead
   const showAbroad = abroad || !isSundayInKorea(new Date());
   const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0 };
   const query = {
@@ -142,7 +145,7 @@ export async function Results({
         others={categories.filter((c) => c.key !== selected.key)}
         hrefOf={(c) => ({ pathname: "/item", query: { q: original, ...(from && { from }), c } })}
       />
-      {incomplete && (
+      {Boolean(failure) && (
         <div className="mt-6">
           <Notice>일부 자료를 불러오지 못해 결과가 빠졌을 수 있습니다.</Notice>
         </div>
@@ -187,6 +190,9 @@ export async function Results({
         ) : (
           <Conclusion {...korea} />
         )}
+        <KeepIdea
+          item={{ name: idea, ...(selected !== categories[0] && { market: selected.key }) }}
+        />
         <Changes original={original} asIs={asIs} variants={variants} week={market.week} />
         {showAbroad && (
           <Suspense key={`${selected.key}-directions`} fallback={null}>

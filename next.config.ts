@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/": ["./node_modules/garu-ko/{pkg,models}/**"],
     "/item": ["./node_modules/garu-ko/{pkg,models}/**"],
+    "/api/weekly": ["./node_modules/garu-ko/{pkg,models}/**"],
     "/og": ["./node_modules/garu-ko/{pkg,models}/**", "./assets/*.ttf"],
   },
   partialPrefetching: true,

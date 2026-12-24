@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Candidates } from "@/components/candidates";
 import { Examples, Tips } from "@/components/help";
 import { IdeaForm } from "@/components/idea-form";
+import { KeptList } from "@/components/kept-list";
 import { Sample, SamplePending } from "@/components/sample";
 import { SITE_LINE, SITE_NAME } from "@/lib/site";
 
@@ -34,7 +34,7 @@ export default function Home() {
         <div className="mt-3">
           <Tips />
         </div>
-        <Candidates />
+        <KeptList />
       </div>
       <div className="min-w-0 empty:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <Suspense fallback={<SamplePending />}>

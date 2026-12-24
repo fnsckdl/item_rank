@@ -255,7 +255,8 @@ export interface Lead {
   share: number;
 }
 
-function leader(result: QuestionResult): Lead | null {
+/** How much of the answers to one question each brand is in over four weeks, the most first. */
+export function standings(result: QuestionResult): (Lead & { id: string })[] {
   const totals = new Map<string, { mentions: number; trials: number }>();
   for (const cell of result.cells_4w.cells) {
     const t = totals.get(cell.entity_id) ?? { mentions: 0, trials: 0 };
@@ -264,16 +265,13 @@ function leader(result: QuestionResult): Lead | null {
     totals.set(cell.entity_id, t);
   }
   const named = new Map(result.entities.map((e) => [e.id, e]));
-  let best: Lead | null = null;
-  for (const [id, t] of totals) {
-    const entity = named.get(id);
-    if (!entity || t.trials === 0 || t.mentions === 0) continue;
-    const share = t.mentions / t.trials;
-    if (!best || share > best.share || (share === best.share && t.mentions > best.mentions)) {
-      best = { name: entity.name, slug: entity.slug, ...t, share };
-    }
-  }
-  return best;
+  return [...totals]
+    .flatMap(([id, t]) => {
+      const entity = named.get(id);
+      if (!entity || t.mentions === 0) return [];
+      return [{ id, name: entity.name, slug: entity.slug, ...t, share: t.mentions / t.trials }];
+    })
+    .sort((a, b) => b.share - a.share || b.mentions - a.mentions);
 }
 
 /** Best openings first: people ask it and no brand owns the answers. */
@@ -282,7 +280,7 @@ export function findOpenQuestions(results: QuestionResult[], interest: Map<strin
     (q.interest ?? 50) * (1 - q.lead.share); // unknown interest counts as average
   return results
     .flatMap((r) => {
-      const lead = leader(r);
+      const [lead] = standings(r);
       const { slug, text } = r.question;
       return lead ? [{ slug, text, lead, interest: interest.get(slug) ?? null }] : [];
     })

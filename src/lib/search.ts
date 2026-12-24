@@ -11,6 +11,7 @@ import {
 } from "./abroad";
 import {
   compareBrands,
+  openness,
   pickQuestions,
   says,
   sourceTypes,
@@ -43,6 +44,7 @@ import {
 } from "./idea";
 import { askedAsIs, variantsOf } from "./variants";
 import { describeAll, scoreBrands, splitBrands, weigh, weighByMarket } from "./score";
+import { latestChanges, percent, type Weekly } from "./weekly";
 
 export async function searchIdea(typed: string) {
   const failures: unknown[] = [];
@@ -107,7 +109,7 @@ export async function searchIdea(typed: string) {
   }
   const empty = found.categories.length === 0 && found.entities.length === 0;
   if (empty && failures.length > 0) throw failures[0];
-  return { ...found, incomplete: failures.length > 0 };
+  return { ...found, failure: failures[0] };
 }
 
 /** The features no question mentions; 무선 펜슬 goes missing whole when nobody asks about 펜슬. */
@@ -126,7 +128,7 @@ export async function weighMarket(
 ) {
   if (!category) {
     const brands = scoreBrands(understanding, null, [], entities, new Map());
-    return { ...splitBrands(brands, understanding), weights: weigh(understanding), asIs: null, variants: [], market: null, missing: [] as string[] };
+    return { ...splitBrands(brands, understanding), weights: weigh(understanding), asIs: null, variants: [], latest: null, market: null, missing: [] as string[] };
   }
   const [ranking, { questions }] = await Promise.all([
     getRankings("ko", category.key, 100),
@@ -147,19 +149,41 @@ export async function weighMarket(
     describeAll(ordered),
     weights,
   );
+  const asIs = askedAsIs(idea, understanding, ordered, interest);
   return {
     ...splitBrands(brands, understanding),
     weights,
     /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
     missing: unasked(understanding, questions.map((q) => q.text)),
-    asIs: askedAsIs(idea, understanding, ordered, interest),
+    asIs,
     variants: variantsOf(idea, understanding, ordered, interest),
+    latest: latestChanges({ brands, understanding, results: ordered, ranking, asked: asIs?.slug }),
     market: {
       total: ranking.total,
       week: ranking.week_start,
       questions: ordered.length,
       answers: ordered.reduce((n, r) => n + r.responses.filter((a) => a.response_text).length, 0),
     },
+  };
+}
+
+const TAKEN = { exists: 1, similar: 0.5, none: 0 };
+
+/** Where a kept idea stands, and what the latest week changed for it. Null without a market. */
+export async function weekOf(typed: string, categoryKey?: string): Promise<Weekly | null> {
+  const { idea, understanding, entities, categories, failure } = await searchIdea(typed);
+  if (failure) throw failure;
+  const category = categories.find((c) => c.key === categoryKey) ?? categories[0] ?? null;
+  const { verdict, asIs, latest } = await weighMarket(idea, understanding, entities, category);
+  if (!category || !latest) return null;
+  const lead = asIs?.lead;
+  return {
+    ...latest,
+    market: { key: category.key, name: category.name_ko },
+    verdict,
+    lead: lead ? { name: lead.name, slug: lead.slug, share: percent(lead.share) } : null,
+    taken: lead ? lead.share : TAKEN[verdict],
+    open: lead ? openness(lead.share) === "open" : verdict === "none",
   };
 }
 
@@ -239,16 +263,16 @@ export async function analyzeIdea(idea: string, categoryKey: string) {
   };
 }
 
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown, again = "검색해"): string {
   if (error instanceof GenRankError) {
     if (error.code === "RATE_LIMITED") {
-      return `요청이 몰려 잠시 멈췄습니다. ${error.retryAfterSeconds ?? 60}초 뒤에 다시 검색해 주세요.`;
+      return `요청이 몰려 잠시 멈췄습니다. ${error.retryAfterSeconds ?? 60}초 뒤에 다시 ${again} 주세요.`;
     }
     if (error.code === "QUOTA_EXCEEDED") {
       return (error.retryAfterSeconds ?? 0) > 24 * 60 * 60
-        ? "이번 달에 쓸 수 있는 조회 횟수를 모두 썼습니다. 다음 달 1일에 다시 검색해 주세요."
-        : "오늘 쓸 수 있는 조회 횟수를 모두 썼습니다. 내일 다시 검색해 주세요.";
+        ? `이번 달에 쓸 수 있는 조회 횟수를 모두 썼습니다. 다음 달 1일에 다시 ${again} 주세요.`
+        : `오늘 쓸 수 있는 조회 횟수를 모두 썼습니다. 내일 다시 ${again} 주세요.`;
     }
   }
-  return "GenRank 데이터를 불러오지 못했습니다. 잠시 뒤에 다시 검색해 주세요.";
+  return `GenRank 데이터를 불러오지 못했습니다. 잠시 뒤에 다시 ${again} 주세요.`;
 }
