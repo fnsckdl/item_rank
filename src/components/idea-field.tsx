@@ -2,13 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const PLACEHOLDER = "예: 무선 이어폰";
+const PLACEHOLDER = "아이템을 입력하세요";
 
-/**
- * The blank in "내 창업 아이템 ____ 이미 있나?". It grows with the idea, so a long one is
- * never cut off on a phone.
- */
-export function Blank({ idea, min, max }: { idea: string; min: number; max: number }) {
+/** The box to type in. It grows with the idea, so a long one is never cut off on a phone. */
+export function IdeaField({ idea, min, max }: { idea: string; min: number; max: number }) {
   const [value, setValue] = useState(idea);
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -27,7 +24,7 @@ export function Blank({ idea, min, max }: { idea: string; min: number; max: numb
   }, []);
 
   return (
-    <span className="blank grid min-w-0 flex-1 text-accent">
+    <span className="grid">
       <span aria-hidden className="invisible whitespace-pre-wrap [grid-area:1/1]">
         {value || PLACEHOLDER}{" "}
       </span>

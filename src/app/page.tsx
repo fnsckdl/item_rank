@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Examples, Tips } from "@/components/help";
+import { Tips } from "@/components/help";
 import { IdeaForm } from "@/components/idea-form";
 import { KeptList } from "@/components/kept-list";
-import { Sample, SamplePending } from "@/components/sample";
 import { SITE_LINE, SITE_NAME } from "@/lib/site";
 
 const description = `${SITE_LINE}. GenRank.com의 AI 추천 데이터로 확인합니다.`;
@@ -27,21 +25,13 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <main className="mx-auto grid w-full max-w-6xl flex-1 grid-rows-[auto_1fr] content-start items-start gap-x-16 gap-y-12 px-5 pt-6 pb-16 sm:px-8 sm:pt-12 lg:grid-cols-[1fr_26rem]">
-      <div className="min-w-0">
-        <IdeaForm />
-        <p className="mt-6 text-lg text-balance sm:mt-8 sm:text-xl">{SITE_LINE}.</p>
-        <div className="mt-3">
-          <Tips />
-        </div>
-        <KeptList />
+    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-[8vh] pb-16 sm:px-8 sm:pt-[12vh]">
+      <IdeaForm />
+      <p className="mt-6 text-lg text-balance sm:mt-8 sm:text-xl">{SITE_LINE}.</p>
+      <div className="mt-3">
+        <Tips />
       </div>
-      <div className="min-w-0 empty:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <Suspense fallback={<SamplePending />}>
-          <Sample />
-        </Suspense>
-      </div>
-      <Examples />
+      <KeptList />
     </main>
   );
 }

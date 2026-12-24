@@ -10,12 +10,12 @@ export const PLACES = {
   en: { name: "북미", tongue: "영어" },
   ja: { name: "일본", tongue: "일본어" },
 } as const;
-export type PlaceKey = keyof typeof PLACES;
+type PlaceKey = keyof typeof PLACES;
 
 const FILL: Record<Verdict, number> = { exists: 1, similar: 0.5, none: 0 };
 const FIRST = 3;
 
-export interface PlaceFinding {
+interface PlaceFinding {
   verdict: Verdict;
   close: ScoredBrand[];
   rivals: ScoredBrand[];
@@ -27,14 +27,14 @@ export interface PlaceFinding {
 }
 
 /** Says what was found, never that nothing exists: GenRank does not list every brand. */
-export function verdictText({ verdict, unknown }: PlaceFinding): string {
+function verdictText({ verdict, unknown }: PlaceFinding): string {
   if (unknown.length > 0) return "확인하지 못했습니다";
   if (verdict === "exists") return "이미 있습니다";
   if (verdict === "similar") return "똑같은 건 찾지 못했고, 비슷한 건 있습니다";
   return "똑같은 건 찾지 못했습니다";
 }
 
-export const fillOf = ({ verdict, unknown }: PlaceFinding) => (unknown.length > 0 ? null : FILL[verdict]);
+const fillOf = ({ verdict, unknown }: PlaceFinding) => (unknown.length > 0 ? null : FILL[verdict]);
 
 const quoted = (words: string[]) => words.map((w) => `‘${w}’`).join(", ");
 

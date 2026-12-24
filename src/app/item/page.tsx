@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Examples, Tips } from "@/components/help";
+import { Tips } from "@/components/help";
 import { Notice } from "@/components/feedback";
 import { IdeaForm } from "@/components/idea-form";
 import { Results, ResultsPending } from "@/components/results";
@@ -46,7 +46,6 @@ async function Item({ searchParams }: Props) {
         <div className="mt-8 space-y-8">
           <Notice>아이템을 두 글자 이상 적어 주세요.</Notice>
           <Tips />
-          <Examples />
         </div>
       </>
     );
