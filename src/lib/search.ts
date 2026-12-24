@@ -2,39 +2,54 @@ import "server-only";
 import { compareBrands, findOpenQuestions, leadersByModel, pickQuestions, sourceTypes } from "./analysis";
 import {
   GenRankError,
+  getCategories,
   getCitations,
   getQuestionResults,
   getQuestions,
   searchCategories,
   searchEntities,
 } from "./genrank";
-import { buildQueries, mergeEntities, rankCategories } from "./idea";
+import { buildQueries, matchNames, mergeEntities, rankCategories } from "./idea";
 
 export async function searchIdea(idea: string) {
-  const queries = buildQueries(idea);
-  const [entityResults, categoryResults] = await Promise.all([
-    Promise.allSettled(queries.entities.map((q) => searchEntities("ko", q))),
-    Promise.allSettled(
-      queries.categories.map(async (q) => ({
-        query: q,
-        categories: (await searchCategories("ko", q)).categories,
-      })),
-    ),
+  const { keywords, phrase, specific, subject } = buildQueries(idea);
+  const failures: unknown[] = [];
+  const attempt = async <T>(call: Promise<T>): Promise<T | null> => {
+    try {
+      return await call;
+    } catch (error) {
+      console.error("GenRank search failed:", error);
+      failures.push(error);
+      return null;
+    }
+  };
+
+  // Two calls for a new idea; the category list is shared by all of them.
+  const [index, byMeaning, bySpecific] = await Promise.all([
+    attempt(getCategories("ko")),
+    attempt(searchEntities("ko", idea)),
+    attempt(searchCategories("ko", specific)),
   ]);
+  if (!index && !byMeaning && !bySpecific) throw failures[0];
 
-  const all = [...entityResults, ...categoryResults];
-  const failures = all.filter((r) => r.status === "rejected");
-  for (const f of failures) console.error("GenRank search failed:", f.reason);
-  if (failures.length === all.length) throw failures[0].reason;
+  let entities = mergeEntities([byMeaning?.entities ?? []]);
+  const matches = matchNames(keywords, index?.categories ?? []);
+  if (bySpecific) matches.push({ query: specific, categories: bySpecific.categories });
+  let categories = rankCategories(matches, entities, idea);
 
-  const entities = mergeEntities(
-    entityResults.flatMap((r) => (r.status === "fulfilled" ? [r.value.entities] : [])),
-  );
-  const categories = rankCategories(
-    categoryResults.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])),
-    entities,
-    idea,
-  );
+  // Further calls only for what came back empty.
+  const [byPhrase, bySubject] = await Promise.all([
+    byMeaning && entities.length === 0 && phrase.length >= 2 && phrase !== idea
+      ? attempt(searchEntities("ko", phrase))
+      : null,
+    categories.length === 0 && subject && subject !== specific
+      ? attempt(searchCategories("ko", subject))
+      : null,
+  ]);
+  if (byPhrase) entities = mergeEntities([byPhrase.entities]);
+  if (bySubject) matches.push({ query: subject!, categories: bySubject.categories });
+  if (byPhrase || bySubject) categories = rankCategories(matches, entities, idea);
+
   return { entities, categories, incomplete: failures.length > 0 };
 }
 

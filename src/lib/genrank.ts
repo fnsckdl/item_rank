@@ -2,9 +2,9 @@ import "server-only";
 
 const BASE_URL = "https://www.genrank.com/api/v2";
 
-// The Korean index changes weekly and the others monthly, so a long cache
-// saves the key's quota (100 calls a day on Sundays).
-const REVALIDATE_SECONDS = 6 * 60 * 60;
+// The Korean index changes weekly and the others monthly, so a day-long cache
+// saves the key's quota (100 calls a day on Sundays) and is at most a day late.
+const REVALIDATE_SECONDS = 24 * 60 * 60;
 
 export type Language = "ko" | "en" | "ja";
 
@@ -95,6 +95,11 @@ export interface Ranking {
   previous_rank: number | null;
 }
 
+/** Every category, in one call. */
+export function getCategories(language: Language) {
+  return get<{ total: number; categories: Category[] }>("/categories", language);
+}
+
 /** `q` must be 2 to 100 characters: a category name, key, or words from question texts. */
 export function searchCategories(language: Language, q: string, limit = 10) {
   return get<{ total: number; categories: Category[] }>("/categories", language, { q, limit });
@@ -168,7 +173,7 @@ export function getQuestions(language: Language, categoryKey: string) {
 /** Each question counts as one call toward the day and the month. */
 export function getQuestionResults(language: Language, slugs: string[]) {
   return get<{ results: QuestionResult[]; missing: string[] }>("/questions/results", language, {
-    slugs: slugs.join(","),
+    slugs: [...slugs].sort().join(","), // one order, so the same set is one cache entry
   });
 }
 

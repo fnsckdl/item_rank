@@ -129,6 +129,13 @@ export async function Results({ idea, categoryKey }: { idea: string; categoryKey
         )}
       </section>
 
+      {!selected && (
+        <Notice>
+          이 아이템에 맞는 GenRank 분야를 찾지 못해 순위와 비교를 보여드릴 수 없습니다. 어떤 업종인지
+          알 수 있는 단어를 넣어 다시 찾아보세요.
+        </Notice>
+      )}
+
       {selected && (
         <section aria-labelledby="rivals">
           <h2 id="rivals" className="text-2xl font-bold">
