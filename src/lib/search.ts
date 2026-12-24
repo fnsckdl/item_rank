@@ -25,6 +25,7 @@ import {
   SOFTWARE,
   buildQueries,
   guessSplit,
+  isMarketOf,
   matchNames,
   mergeEntities,
   rankCategories,
@@ -55,9 +56,14 @@ export async function searchIdea(typed: string) {
     const understanding = understand(idea);
     const { keywords, core } = understanding;
     const { phrase, specific } = buildQueries(idea, understanding);
+    // A market named after the thing itself (커피, 세탁 서비스) needs no search.
+    const named =
+      core !== null &&
+      !SOFTWARE.test(idea) &&
+      index.some((c) => c.brands > 0 && isMarketOf(c, core));
     const [byMeaning, bySpecific] = await Promise.all([
       attempt(searchEntities("ko", idea)),
-      attempt(searchCategories("ko", specific)),
+      named ? null : attempt(searchCategories("ko", specific)),
     ]);
 
     let entities = mergeEntities([byMeaning?.entities ?? []]);

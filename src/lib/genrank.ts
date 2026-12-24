@@ -1,10 +1,15 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
+import { editionsToRead, type Run } from "./editions";
 
-const BASE_URL = "https://www.genrank.com/api/v2";
+// Tests point this at a server that replays saved answers.
+const BASE_URL = process.env.GENRANK_BASE_URL ?? "https://www.genrank.com/api/v2";
 
-// The Korean index changes weekly and the others monthly, so a day-long cache
-// saves the key's quota (100 calls a day on Sundays) and is at most a day late.
-const REVALIDATE_SECONDS = 24 * 60 * 60;
+const HOUR = 60 * 60;
+// An answer belongs to one edition and does not change, so it is kept until the next
+// edition is out: every week for the Korean index, every month for the others.
+const KEEP_SECONDS = 35 * 24 * HOUR;
+const EDITION_CHECK_SECONDS = 6 * HOUR;
 
 export type Language = "ko" | "en" | "ja";
 
@@ -20,7 +25,7 @@ export class GenRankError extends Error {
   }
 }
 
-async function get<T>(
+async function request<T>(
   path: string,
   language: Language,
   params: Record<string, string | number | undefined> = {},
@@ -38,8 +43,7 @@ async function get<T>(
 
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${key}` },
-    cache: "force-cache", // required: requests with Authorization are not cached by default
-    next: { revalidate: REVALIDATE_SECONDS },
+    cache: "no-store", // kept per edition below
   });
 
   if (!res.ok) {
@@ -53,6 +57,48 @@ async function get<T>(
     );
   }
   return res.json();
+}
+
+function editions(language: Language): Promise<string[]> {
+  return unstable_cache(
+    async () => {
+      const { runs } = await request<{ runs: Run[] }>("/runs", language, { weeks: 8 });
+      const found = editionsToRead(runs, new Date());
+      return found.length > 0 ? found : ["unknown"];
+    },
+    ["genrank-editions", language],
+    { revalidate: EDITION_CHECK_SECONDS },
+  )().catch((error) => {
+    console.error("GenRank editions failed:", error);
+    return ["unknown"];
+  });
+}
+
+/** Loads once per edition. When the quota is used up, last edition's answer still serves. */
+async function perEdition<T>(
+  language: Language,
+  name: string,
+  load: () => Promise<T>,
+): Promise<T> {
+  const [current, previous] = await editions(language);
+  const from = (edition: string) =>
+    unstable_cache(load, ["genrank", language, edition, name], { revalidate: KEEP_SECONDS })();
+  try {
+    return await from(current);
+  } catch (error) {
+    if (!(error instanceof GenRankError) || error.status !== 429 || !previous) throw error;
+    return from(previous);
+  }
+}
+
+function get<T>(
+  path: string,
+  language: Language,
+  params: Record<string, string | number | undefined> = {},
+): Promise<T> {
+  return perEdition(language, `${path}?${JSON.stringify(params)}`, () =>
+    request<T>(path, language, params),
+  );
 }
 
 export interface CategoryRef {
@@ -170,11 +216,46 @@ export function getQuestions(language: Language, categoryKey: string) {
   );
 }
 
-/** Each question counts as one call toward the day and the month. */
-export function getQuestionResults(language: Language, slugs: string[]) {
-  return get<{ results: QuestionResult[]; missing: string[] }>("/questions/results", language, {
-    slugs: [...slugs].sort().join(","), // one order, so the same set is one cache entry
+type Waiting = Map<string, { resolve: (r: QuestionResult | null) => void; reject: (e: unknown) => void }[]>;
+const waiting = new Map<Language, Waiting>();
+const GATHER_MS = 25;
+
+/** Gathers questions asked for at the same moment into one request, for the minute's limit. */
+function loadResult(language: Language, slug: string): Promise<QuestionResult | null> {
+  let batch = waiting.get(language);
+  if (!batch) {
+    const mine: Waiting = new Map();
+    batch = mine;
+    waiting.set(language, mine);
+    setTimeout(async () => {
+      waiting.delete(language);
+      try {
+        const { results } = await request<{ results: QuestionResult[] }>(
+          "/questions/results",
+          language,
+          { slugs: [...mine.keys()].join(",") },
+        );
+        const found = new Map(results.map((r) => [r.question.slug, r]));
+        for (const [s, callers] of mine) callers.forEach((c) => c.resolve(found.get(s) ?? null));
+      } catch (error) {
+        for (const callers of mine.values()) callers.forEach((c) => c.reject(error));
+      }
+    }, GATHER_MS);
+  }
+  return new Promise((resolve, reject) => {
+    batch.set(slug, [...(batch.get(slug) ?? []), { resolve, reject }]);
   });
+}
+
+/**
+ * Each question counts as one call toward the day and the month, so each is kept on its
+ * own: another idea in the same market finds most of them already here.
+ */
+export async function getQuestionResults(language: Language, slugs: string[]) {
+  const results = await Promise.all(
+    slugs.map((slug) => perEdition(language, `result:${slug}`, () => loadResult(language, slug))),
+  );
+  return { results: results.filter((r) => r !== null) };
 }
 
 export function getCitations(language: Language, categoryKey: string) {
