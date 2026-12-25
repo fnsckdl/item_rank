@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Weekly } from "@/lib/weekly";
 
-/** An idea the visitor keeps to see what changes for it. */
+/** A favorite: an idea the visitor keeps, to open again and to see what changes for it. */
 export interface Kept {
   name: string;
   /** The market the visitor picked, when it is not the one found first. */
@@ -10,7 +10,7 @@ export interface Kept {
   place?: string;
 }
 
-const KEY = "idea-gap:candidates";
+export const KEY = "idea-gap:candidates";
 const LIMIT = 20;
 const EMPTY = "[]";
 

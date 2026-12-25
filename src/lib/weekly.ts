@@ -27,7 +27,6 @@ export interface Weekly {
   changes: Change[];
 }
 
-const SHOWN = 3;
 const TOP = 10;
 // A place or two is lost and won every week. In one week 7 of 31 markets had a climb like this.
 const CLIMB = 3;
@@ -106,7 +105,7 @@ export function latestChanges({
   const fresh = newcomers(latest, rankings);
   const { close, verdict } = splitBrands(brands, understanding);
   const before = splitBrands(brands.filter((b) => !fresh.has(b.id)), understanding).verdict;
-  const joined = close.filter((b) => fresh.has(b.id)).slice(0, SHOWN).map(named);
+  const joined = close.filter((b) => fresh.has(b.id)).map(named);
   const changes: Change[] = [];
   if (verdict !== before) {
     changes.push({ kind: "verdict", from: before, to: verdict, brands: joined });
@@ -121,7 +120,7 @@ export function latestChanges({
     const up = from > TOP && r.rank <= TOP && from - r.rank >= CLIMB;
     return up ? [{ ...named(r), from, to: r.rank }] : [];
   });
-  if (climbed.length > 0) changes.push({ kind: "climbed", brands: climbed.slice(0, SHOWN) });
+  if (climbed.length > 0) changes.push({ kind: "climbed", brands: climbed });
 
   const own = latest.find((r) => r.question.slug === asked);
   if (own) changes.push(...leadChanges(own));

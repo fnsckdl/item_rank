@@ -75,6 +75,12 @@ test("a brand is new when neither the weeks before nor the last ranking had it",
   assert.deepEqual(rest, []);
 });
 
+test("every new brand is told, since the list counts them", () => {
+  const many = ["하나", "둘", "셋", "넷", "다섯"];
+  const [change] = changes([question(ASKED, same, same, same, [["버즈", ...many], ["버즈", ...many]])]);
+  assert.deepEqual([...(names(change) || [])].sort(), [...many].sort());
+});
+
 test("the first brand to be the idea is told as such", () => {
   const before: Answers = [["헤드폰"], ["헤드폰"]];
   const results = [question("헤드폰 추천해 줘", before, before, before, before), question(ASKED, [[], []], [[], []], [[], []], [["버즈"], []])];

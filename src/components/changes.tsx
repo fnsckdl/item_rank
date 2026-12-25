@@ -4,7 +4,7 @@ import { measuredIn } from "@/lib/links";
 import type { Variant } from "@/lib/variants";
 import { Changed } from "./changed";
 import { GenRankLink } from "./genrank-link";
-import { KeepButton } from "./keep-button";
+import { StarButton } from "./keep-button";
 import type { Kept } from "./kept-store";
 import { Mark } from "./mark";
 import { MoreList } from "./more-list";
@@ -24,7 +24,7 @@ export function Actions({ from, item }: { from: string; item: Kept }) {
       >
         이걸로 확인
       </Link>
-      <KeepButton item={item} />
+      <StarButton item={item} boxed />
     </div>
   );
 }
@@ -34,7 +34,7 @@ function Row({ variant, from }: { variant: Variant; from?: string }) {
   const { name, changed, lead, openness, interest, question, slug } = variant;
   const share = Math.round(lead.share * 100);
   return (
-    <li className="grid grid-cols-[2.25rem_1fr] gap-x-4 gap-y-2 py-4 md:grid-cols-[2.25rem_1fr_17rem_11.5rem]">
+    <li className="grid grid-cols-[2.25rem_1fr] gap-x-4 gap-y-2 py-4 md:grid-cols-[2.25rem_1fr_17rem_10rem]">
       <Mark fill={lead.share} open={openness === "open"} className="mt-0.5 size-8" />
       <div className="min-w-0">
         <h3 className="text-lg font-semibold break-words">

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Tips } from "@/components/help";
 import { Notice } from "@/components/feedback";
 import { IdeaForm } from "@/components/idea-form";
+import { StarButton } from "@/components/keep-button";
 import { Results, ResultsPending } from "@/components/results";
 import { MIN_IDEA, normalizeIdea, stripRequest } from "@/lib/idea";
 import { SITE_NAME, titleOf } from "@/lib/site";
@@ -35,6 +36,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
+/** The search box, with room at its side for the star of what was searched. */
+function Search({ idea, children }: { idea?: string; children?: ReactNode }) {
+  return (
+    <div className="relative lg:grid lg:grid-cols-[1fr_7rem] lg:items-center">
+      <IdeaForm compact idea={idea} />
+      <div className="absolute right-0 -bottom-2 lg:static lg:justify-self-end">{children}</div>
+    </div>
+  );
+}
+
 async function Item({ searchParams }: Props) {
   const { q, from, c, detail, abroad } = await searchParams;
   const idea = normalizeIdea(q);
@@ -50,9 +61,13 @@ async function Item({ searchParams }: Props) {
       </>
     );
   }
+  const name = stripRequest(idea);
+  const market = typeof c === "string" ? c : undefined;
   return (
     <>
-      <IdeaForm compact idea={idea} />
+      <Search idea={idea}>
+        <StarButton item={{ name, market }}>즐겨찾기</StarButton>
+      </Search>
       {before.length >= MIN_IDEA && before !== idea && (
         <p className="mt-4">
           <span className="text-muted">바꾸기 전: </span>
@@ -67,10 +82,10 @@ async function Item({ searchParams }: Props) {
       )}
       <Suspense key={idea} fallback={<ResultsPending />}>
         <Results
-          idea={stripRequest(idea)}
+          idea={name}
           original={idea}
           from={before.length >= MIN_IDEA ? before : undefined}
-          categoryKey={typeof c === "string" ? c : undefined}
+          categoryKey={market}
           detail={detail === "1"}
           abroad={abroad === "1"}
         />
@@ -85,7 +100,7 @@ export default function ItemPage({ searchParams, params }: Props) {
       <Suspense
         fallback={
           <>
-            <IdeaForm compact />
+            <Search />
             <ResultsPending />
           </>
         }
