@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { Chair } from "@/components/chair";
 import { MIN_IDEA, normalizeIdea, stripRequest } from "@/lib/idea";
 
-const font = readFile(join(process.cwd(), "assets/IBMPlexSansKR-Bold.ttf"));
+const font = readFile(join(process.cwd(), "assets/NotoSansKR-Black.ttf"));
 const LONGEST = 40;
 
 /** The picture shown when a page is shared. It asks GenRank nothing, so it costs no calls. */
@@ -24,40 +25,49 @@ export async function GET(request: Request) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: 72,
-          background: "#00695a",
-          color: "#ffffff",
-          fontFamily: "Plex",
+          padding: "76px 64px 44px",
+          background: "#bce2f7",
+          color: "#12304e",
+          fontFamily: "Noto",
+          fontSize: 92,
+          lineHeight: 1.15,
+          letterSpacing: "-0.02em",
           wordBreak: "keep-all",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 76, lineHeight: 1.3 }}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
           <div>내 창업 아이템</div>
           <div
             style={{
               display: "flex",
-              alignSelf: "stretch",
-              borderBottom: "6px solid #ffffff",
-              fontSize: shown.length > 22 ? 58 : shown.length > 14 ? 76 : 104,
-              minHeight: 140,
-              alignItems: "flex-end",
-              color: "#ffe066",
+              position: "relative",
+              alignItems: "center",
+              minHeight: 156,
+              margin: "20px 0",
+              padding: "18px 44px 22px",
+              borderRadius: 40,
+              background: "#ffffff",
+              fontSize: !shown || shown.length > 22 ? 52 : shown.length > 13 ? 64 : 88,
+              color: shown ? "#12304e" : "#6b849b",
             }}
           >
-            {shown}
+            {shown || "아이템을 입력하세요"}
+            <div style={{ display: "flex", position: "absolute", right: 56, top: -184 }}>
+              <Chair seating="free" width={151} height={187} />
+            </div>
           </div>
-          <div style={{ marginTop: 12 }}>이미 있나?</div>
+          <div>이미 있나?</div>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, letterSpacing: 0 }}>
           <div>한국, 북미, 일본에서 찾아드립니다</div>
-          <div style={{ color: "#a9ecdf" }}>Source: GenRank.com</div>
+          <div>Source: GenRank.com</div>
         </div>
       </div>
     ),
     {
       width: 1200,
       height: 630,
-      fonts: [{ name: "Plex", data: await font, weight: 700 }],
+      fonts: [{ name: "Noto", data: await font, weight: 900 }],
       headers: { "Cache-Control": "public, max-age=86400, s-maxage=2592000" },
     },
   );

@@ -8,13 +8,11 @@ const TIPS = [
 export function Tips() {
   return (
     <details>
-      <summary className="cursor-pointer py-2 font-semibold hover:text-accent">
-        어떻게 적으면 잘 찾나요
-      </summary>
+      <summary className="py-2 font-bold">어떻게 적으면 잘 찾나요</summary>
       <dl className="mt-1 space-y-3">
         {TIPS.map(([rule, why]) => (
           <div key={rule}>
-            <dt className="font-semibold">{rule}</dt>
+            <dt className="font-bold">{rule}</dt>
             <dd className="text-muted">{why}</dd>
           </div>
         ))}

@@ -1,13 +1,17 @@
-import { Notice } from "@/components/feedback";
+import { Message, Notice } from "@/components/feedback";
 import { IdeaForm } from "@/components/idea-form";
 
 export default function NotFound() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-4 pb-16 sm:px-8 sm:pt-8">
-      <IdeaForm compact />
-      <div className="mt-8">
-        <Notice>없는 주소입니다. 위에 아이템을 적어 찾아보세요.</Notice>
+    <main className="flex-1 pb-14">
+      <div className="bg-sky">
+        <div className="page-width pt-1 lg:pt-2">
+          <IdeaForm compact />
+        </div>
       </div>
+      <Message>
+        <Notice>없는 주소입니다. 위에 아이템을 적어 찾아보세요.</Notice>
+      </Message>
     </main>
   );
 }

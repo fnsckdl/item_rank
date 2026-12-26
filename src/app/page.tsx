@@ -25,15 +25,23 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <main
-      suppressHydrationWarning // KeptList marks it before React starts
-      className="group/home mx-auto w-full max-w-6xl flex-1 px-5 pt-[8vh] pb-16 sm:px-8 sm:pt-[12vh]"
-    >
-      <IdeaForm />
-      <KeptList />
-      <div className="mt-6 group-data-wait/home:invisible sm:mt-8">
-        <p className="mb-3 text-lg text-balance sm:text-xl">{SITE_LINE}.</p>
-        <Tips />
+    <main className="flex-1">
+      <div className="bg-sky">
+        <div className="page-width pt-[clamp(2.5rem,7vh,4.5rem)] pb-14 lg:pt-[clamp(6rem,13vh,9rem)] lg:pb-9">
+          <IdeaForm />
+        </div>
+      </div>
+      <div className="relative -mt-7 rounded-t-[1.75rem] bg-background lg:mt-0 lg:rounded-none">
+        <div
+          suppressHydrationWarning // KeptList marks it before React starts
+          className="group/below page-width pt-6 pb-12 lg:pt-8"
+        >
+          <KeptList />
+          <div className="group-data-wait/below:invisible">
+            <p className="mb-2 text-pretty text-muted lg:text-lg">{SITE_LINE}.</p>
+            <Tips />
+          </div>
+        </div>
       </div>
     </main>
   );

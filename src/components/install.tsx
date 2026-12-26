@@ -39,7 +39,7 @@ function wayToInstall(): "offer" | "share" | null {
   return apple && !matchMedia("(display-mode: standalone)").matches ? "share" : null;
 }
 
-const LINK = "cursor-pointer py-2 underline underline-offset-4 hover:text-accent";
+const LINK = "cursor-pointer py-3 underline underline-offset-4 hover:text-foreground";
 
 /** Shown only where it works, and not inside the installed app. */
 export function Install() {
@@ -54,7 +54,7 @@ export function Install() {
   if (way === "share") {
     return (
       <details className="text-right">
-        <summary className={`${LINK} list-none [&::-webkit-details-marker]:hidden`}>앱 설치</summary>
+        <summary className={`${LINK} after:hidden`}>앱 설치</summary>
         <p className="mt-1">
           <span className="inline-block">공유 버튼을 누르고</span>{" "}
           <span className="inline-block">‘홈 화면에 추가’를 고르세요.</span>

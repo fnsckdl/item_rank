@@ -2,65 +2,71 @@ import Link from "next/link";
 import { interestLevel } from "@/lib/analysis";
 import { measuredIn } from "@/lib/links";
 import type { Variant } from "@/lib/variants";
+import { TenChairs } from "./chair";
 import { Changed } from "./changed";
 import { GenRankLink } from "./genrank-link";
 import { StarButton } from "./keep-button";
 import type { Kept } from "./kept-store";
-import { Mark } from "./mark";
 import { MoreList } from "./more-list";
 
 const INTEREST = { high: "관심 높음", medium: "관심 보통", low: "관심 낮음" };
 const FIRST = 3;
 
+/** On phones what to do stands beside the name; with more room everything fits in one line. */
+export const ROW =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-4 lg:grid-cols-[minmax(0,1fr)_20rem_14rem_11rem] lg:gap-x-8 lg:gap-y-0.5";
+/** The question a direction comes from. */
+export const ASKED = "col-span-2 text-[0.9375rem] text-muted lg:col-span-1 lg:col-start-1 lg:row-start-2";
+
 export function Actions({ from, item }: { from: string; item: Kept }) {
   return (
-    <div className="col-start-2 flex flex-wrap items-center gap-2 md:col-start-auto md:justify-end">
+    <div className="flex items-center gap-1.5 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:justify-end">
       <Link
         href={{ pathname: "/item", query: { q: item.name, from } }}
         prefetch={false}
         rel="nofollow"
         aria-label={`${item.name}, 이걸로 확인`}
-        className="flex min-h-11 items-center rounded-sm border border-line-strong px-3 font-semibold hover:border-accent hover:text-accent"
+        className="flex min-h-11 items-center rounded-xl bg-soft px-3.5 text-[0.9375rem] font-bold whitespace-nowrap hover:bg-soft-hover lg:text-base"
       >
         이걸로 확인
       </Link>
-      <StarButton item={item} boxed />
+      <StarButton item={item} className="bg-soft hover:bg-soft-hover" />
     </div>
   );
 }
 
 /** Without `from`, the idea as it is: nothing to try, and kept from above. */
 function Row({ variant, from }: { variant: Variant; from?: string }) {
-  const { name, changed, lead, openness, interest, question, slug } = variant;
-  const share = Math.round(lead.share * 100);
+  const { name, changed, lead, interest, question, slug } = variant;
   return (
-    <li className="grid grid-cols-[2.25rem_1fr] gap-x-4 gap-y-2 py-4 md:grid-cols-[2.25rem_1fr_17rem_10rem]">
-      <Mark fill={lead.share} open={openness === "open"} className="mt-0.5 size-8" />
-      <div className="min-w-0">
-        <h3 className="text-lg font-semibold break-words">
-          {from === undefined && <span className="font-normal text-muted">지금 그대로: </span>}
-          <Changed name={name} words={changed} />
-        </h3>
-        <p className="text-muted">
-          <GenRankLink to="question" slug={slug}>
-            {question}
-          </GenRankLink>
-        </p>
-      </div>
-      <p className="col-start-2 md:col-start-auto">
+    <li className={ROW}>
+      <h3 className={`min-w-0 text-lg font-bold break-words lg:text-xl ${from === undefined ? "col-span-2 lg:col-span-1" : ""}`}>
+        {from === undefined && <span className="font-medium text-muted">지금 그대로 </span>}
+        <Changed name={name} words={changed} />
+      </h3>
+      {from !== undefined && <Actions from={from} item={{ name }} />}
+      <TenChairs
+        share={lead.share}
+        className="col-span-2 h-[1.875rem] w-full max-w-[20.625rem] lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[2.125rem] lg:max-w-none"
+      />
+      <p className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1">
         1위{" "}
         <GenRankLink to="brand" slug={lead.slug}>
           {lead.name}
         </GenRankLink>
-        <span className="md:hidden">, </span>
-        <span className="whitespace-nowrap md:block">
-          AI 답변의 {share}%
+        <span className="lg:hidden">, </span>
+        <span className="whitespace-nowrap lg:block">
+          AI 답변의 {Math.round(lead.share * 100)}%
           {interest !== null && (
             <span className="text-muted">, {INTEREST[interestLevel(interest)]}</span>
           )}
         </span>
       </p>
-      {from !== undefined && <Actions from={from} item={{ name }} />}
+      <p className={ASKED}>
+        <GenRankLink to="question" slug={slug}>
+          {question}
+        </GenRankLink>
+      </p>
     </li>
   );
 }
@@ -79,11 +85,11 @@ export function Changes({
 }) {
   if (!asIs && variants.length === 0) return null;
   return (
-    <div className="mt-6">
-      <p className="text-muted">
-        원이 많이 찰수록 AI 답변이 한 브랜드로 쏠린 시장입니다. 덜 쏠린 방향부터 보여드립니다.
+    <div className="mt-8 lg:mt-10">
+      <p className="text-pretty text-muted">
+        의자 10개 가운데 1위 브랜드가 앉은 자리입니다. 빈 의자가 많은 방향부터 보여드립니다.
       </p>
-      <div className="mt-2 border-t border-line-strong">
+      <div className="mt-1">
         <MoreList
           first={FIRST + (asIs ? 1 : 0)}
           items={[
@@ -92,9 +98,9 @@ export function Changes({
           ]}
         />
       </div>
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-3 text-sm text-pretty text-muted">
         사람들이 AI에게 묻는 질문에서 뽑았고, 비율은 4주 동안의 답변 기준입니다. {measuredIn(week)}.
-        쏠리지 않았다고 잘 팔린다는 뜻은 아닙니다.
+        빈 의자가 많다고 잘 팔린다는 뜻은 아닙니다.
       </p>
     </div>
   );

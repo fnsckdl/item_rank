@@ -2,11 +2,12 @@ import type { AbroadLanguage } from "@/lib/abroad";
 import { conclude, type Finding } from "@/lib/conclusion";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
+import { unbroken } from "@/lib/lines";
 import { errorMessage, weighAbroad } from "@/lib/search";
 import { Changed } from "./changed";
-import { Actions } from "./changes";
+import { Actions, ASKED, ROW } from "./changes";
 import { GenRankLink } from "./genrank-link";
-import { Place, PlacePending, PLACES } from "./place";
+import { noteOf, Notes, Place, PlacePending, PLACES } from "./place";
 
 export interface Asked {
   idea: string;
@@ -29,28 +30,26 @@ const lookBoth = (asked: Asked) =>
   );
 
 export async function Abroad({ language, ...asked }: Asked & { language: AbroadLanguage }) {
-  const { category } = asked;
   let found;
   try {
     found = await look(asked, language);
   } catch (error) {
     console.error(`GenRank search abroad failed (${language}):`, error);
-    return (
-      <PlacePending place={language} state="확인하지 못했습니다">
-        <p>{errorMessage(error)}</p>
-      </PlacePending>
-    );
   }
-  if (!found) {
-    return (
-      <PlacePending place={language} state="확인하지 못했습니다">
-        <p>
-          GenRank에 {PLACES[language].name}의 {category.name_ko} 자료가 없습니다.
-        </p>
-      </PlacePending>
-    );
-  }
-  return <Place place={language} market={category} finding={found} />;
+  if (!found) return <PlacePending place={language} state="확인하지 못했습니다" />;
+  return <Place place={language} market={asked.category} finding={found} />;
+}
+
+/** The notes once both places abroad have answered, and why, where one could not be looked at. */
+export async function NotesWithAbroad({ korea, asked }: { korea: string | null; asked: Asked }) {
+  const abroad = LANGUAGES.map(async (language) => ({
+    place: language,
+    note: await look(asked, language).then(
+      (found) => (found ? noteOf(found) : `GenRank에 ${asked.category.name_ko} 자료가 없습니다.`),
+      errorMessage,
+    ),
+  }));
+  return <Notes notes={[{ place: "ko", note: korea }, ...(await Promise.all(abroad))]} />;
 }
 
 type Korea = Omit<Parameters<typeof conclude>[0], "abroad">;
@@ -59,8 +58,10 @@ export function Conclusion({ abroad = [], ...korea }: Korea & { abroad?: Finding
   const { title, text } = conclude({ ...korea, abroad });
   return (
     <>
-      <h2 className="text-2xl leading-snug font-bold text-balance sm:text-3xl">{title}</h2>
-      <p className="mt-2 text-lg">{text}</p>
+      <h2 className="text-[1.75rem] leading-[1.25] font-black tracking-tight text-balance lg:text-[2.75rem]">
+        {unbroken(title)}
+      </h2>
+      <p className="mt-2.5 text-[1.0625rem] text-pretty lg:mt-3 lg:text-xl">{unbroken(text)}</p>
     </>
   );
 }
@@ -69,7 +70,7 @@ export function Conclusion({ abroad = [], ...korea }: Korea & { abroad?: Finding
 export async function ConclusionWithAbroad({ asked, ...korea }: Korea & { asked: Asked }) {
   const abroad = (await lookBoth(asked)).flatMap(({ language, found }) =>
     found && found.unknown.length === 0
-      ? [{ place: PLACES[language].name, verdict: found.verdict }]
+      ? [{ place: PLACES[language], verdict: found.verdict }]
       : [],
   );
   return <Conclusion {...korea} abroad={abroad} />;
@@ -83,26 +84,23 @@ export async function AbroadDirections({ asked, original }: { asked: Asked; orig
     .filter((d) => !seen.has(d.word) && seen.add(d.word));
   if (directions.length === 0) return null;
   return (
-    <div className="mt-10">
-      <h3 className="text-xl font-bold">해외에서는 묻는데, 한국 질문에는 아직 없는 방향</h3>
-      <ul className="mt-2 divide-y divide-line">
+    <div className="mt-12">
+      <h3 className="text-xl leading-snug font-extrabold text-balance lg:text-[1.75rem]">
+        해외에서는 묻는데, 한국 질문에는 아직 없는 방향
+      </h3>
+      <ul className="mt-1 divide-y divide-line">
         {directions.map((d) => (
-          <li
-            key={d.word}
-            className="grid grid-cols-[2.25rem_1fr] gap-x-4 gap-y-2 py-4 md:grid-cols-[2.25rem_1fr_auto]"
-          >
-            <span className="pt-1 text-sm text-muted">{PLACES[d.language].name}</span>
-            <div className="min-w-0">
-              <h4 className="text-lg font-semibold">
-                <Changed name={d.name} words={[d.word]} />
-              </h4>
-              <p lang={d.language} className="text-muted">
-                <GenRankLink to="question" slug={d.slug} language={d.language}>
-                  {d.question}
-                </GenRankLink>
-              </p>
-            </div>
-            <Actions from={original} item={{ name: d.name, place: PLACES[d.language].name }} />
+          <li key={d.word} className={ROW}>
+            <h4 className="min-w-0 text-lg font-bold break-words lg:col-span-3 lg:text-xl">
+              <span className="font-medium text-muted">{PLACES[d.language]} </span>
+              <Changed name={d.name} words={[d.word]} />
+            </h4>
+            <Actions from={original} item={{ name: d.name, place: PLACES[d.language] }} />
+            <p lang={d.language} className={`${ASKED} lg:col-span-3`}>
+              <GenRankLink to="question" slug={d.slug} language={d.language}>
+                {d.question}
+              </GenRankLink>
+            </p>
           </li>
         ))}
       </ul>

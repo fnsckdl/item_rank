@@ -2,45 +2,109 @@
 
 :root {
   color-scheme: light dark;
-  --background: #f1f5f4;
-  --surface: #ffffff;
-  --foreground: #12211e;
-  --muted: #50625e;
-  --line: #d3dedb;
-  --line-strong: #7f928d;
-  --accent: #00695a;
-  --accent-hover: #005044;
-  --on-accent: #ffffff;
-  --mark: #ffe066;
+  --sky: #bce2f7;
+  --background: #ffffff;
+  --foreground: #12304e;
+  --muted: #43607c;
+  --soft: #e3f1f9;
+  --soft-hover: #cbe5f4;
+  --line: #d3e6f1;
+  --line-strong: #8babc3;
+  --button: #12304e;
+  --button-hover: #23517e;
+  --on-button: #ffffff;
+  --mark: #ffe39a;
+  --free: #ff6238;
+  --free-text: #c93a14;
+  --seat: #f1f8fc;
+  --seat-top: #ffffff;
+  --seat-edge: #a9c6d9;
+  --chair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 29' preserveAspectRatio='xMinYMid'%3E%3Cpath d='M7 1.5H17A3.5 3.5 0 0 1 20.5 5V9A3.5 3.5 0 0 1 18.6 12.1V14.5H20.8A2 2 0 0 1 20.8 18.5H20.3L21.3 26.7A1.3 1.3 0 0 1 18.7 27L17.7 18.5H6.3L5.3 27A1.3 1.3 0 0 1 2.7 26.7L3.7 18.5H3.2A2 2 0 0 1 3.2 14.5H5.4V12.1A3.5 3.5 0 0 1 3.5 9V5A3.5 3.5 0 0 1 7 1.5Z'/%3E%3C/svg%3E");
 }
 
+/* The same place at night. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0e1816;
-    --surface: #172421;
-    --foreground: #e6efec;
-    --muted: #a0b3ae;
-    --line: #2a3a36;
-    --line-strong: #6b807a;
-    --accent: #5fd0ba;
-    --accent-hover: #83dfcd;
-    --on-accent: #08201b;
-    --mark: #5e4f00;
+    --sky: #17344f;
+    --background: #0c1926;
+    --foreground: #e9f3fa;
+    --muted: #a5bccd;
+    --soft: #1a3045;
+    --soft-hover: #28455f;
+    --line: #223a50;
+    --line-strong: #5b7a93;
+    --button: #e9f3fa;
+    --button-hover: #ffffff;
+    --on-button: #12304e;
+    --mark: #6b5512;
+    --free-text: #ff9b7c;
+    --seat: #cfdfeb;
+    --seat-top: #e4eff7;
+    --seat-edge: #86a3b8;
   }
 }
 
 @theme inline {
+  --color-sky: var(--sky);
   --color-background: var(--background);
-  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-soft: var(--soft);
+  --color-soft-hover: var(--soft-hover);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-on-accent: var(--on-accent);
+  --color-button: var(--button);
+  --color-button-hover: var(--button-hover);
+  --color-on-button: var(--on-button);
   --color-mark: var(--mark);
-  --font-sans: var(--font-plex-kr), "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --color-free: var(--free);
+  --color-free-text: var(--free-text);
+  --font-sans: var(--font-noto-kr), "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+
+  --animate-drop: drop 0.6s ease-in both;
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-46px);
+    }
+    20% {
+      opacity: 1;
+    }
+    55% {
+      transform: none;
+    }
+    75% {
+      transform: translateY(-5px);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+/* Colored bands run from edge to edge; what stands on them keeps to this width. */
+@utility page-width {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding-inline: 1.25rem;
+  @variant sm {
+    padding-inline: 2rem;
+  }
+}
+
+/* The background color, cut to the shape of a small chair. */
+@utility chair-shape {
+  aspect-ratio: 24 / 29;
+  mask: var(--chair) 0 0 / 100% 100% no-repeat;
+  forced-color-adjust: none;
+}
+
+/* Ten chairs in a row, the first --taken of them dark. */
+@utility chair-row {
+  background: linear-gradient(90deg, var(--foreground) calc(var(--taken) * 10%), var(--free) 0);
+  mask: var(--chair) 0 0 / 10% 100% repeat-x;
+  forced-color-adjust: none;
 }
 
 body {
@@ -51,16 +115,50 @@ body {
   overflow-wrap: break-word;
 }
 
-/* Japanese has no spaces to break a line at. */
-:lang(ja) {
-  font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
-  word-break: normal;
+/* The Japanese letters of Windows are too thin to read at their normal weight. */
+@font-face {
+  font-family: "Yu Gothic Readable";
+  src: local("Yu Gothic Medium"), local("YuGothic-Medium");
+}
+@font-face {
+  font-family: "Yu Gothic Readable";
+  font-weight: 700;
+  src: local("Yu Gothic Bold"), local("YuGothic-Bold");
 }
 
-/* In a layer, so the search box can show its focus on the whole box instead. */
+/* In a layer, so a component can still choose otherwise for itself. */
 @layer base {
+  /* Japanese sentences have no spaces to break a line at; names do, and keep to them. */
+  [lang="ja"] {
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic Readable", Meiryo, sans-serif;
+    font-feature-settings: "palt";
+    word-break: normal;
+  }
+
   :focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 3px solid var(--foreground);
     outline-offset: 2px;
+  }
+
+  /* Whatever unfolds has the same small arrow after its words. */
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: "";
+    display: inline-block;
+    width: 0.45em;
+    height: 0.45em;
+    margin-left: 0.5em;
+    border: solid;
+    border-width: 0 0.13em 0.13em 0;
+    transform: translateY(-0.2em) rotate(45deg);
+  }
+  details[open] > summary::after {
+    transform: translateY(0.05em) rotate(225deg);
   }
 }

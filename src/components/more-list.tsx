@@ -7,12 +7,12 @@ export function MoreList({ items, first, unit = "개" }: { items: ReactNode[]; f
     <>
       <ul className="divide-y divide-line">{items.slice(0, first)}</ul>
       {rest.length > 0 && (
-        <details className="group border-t border-line">
-          <summary className="flex min-h-12 cursor-pointer items-center text-accent group-open:hidden">
+        <details className="group">
+          <summary className="flex min-h-12 items-center justify-center rounded-xl bg-soft font-bold group-open:hidden hover:bg-soft-hover lg:inline-flex lg:px-6">
             {rest.length}
             {unit} 더 보기
           </summary>
-          <ul className="divide-y divide-line">{rest}</ul>
+          <ul className="divide-y divide-line border-t border-line">{rest}</ul>
         </details>
       )}
     </>

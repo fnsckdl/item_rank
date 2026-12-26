@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Tips } from "@/components/help";
-import { Notice } from "@/components/feedback";
+import { Message, Notice } from "@/components/feedback";
 import { IdeaForm } from "@/components/idea-form";
 import { StarButton } from "@/components/keep-button";
 import { Results, ResultsPending } from "@/components/results";
@@ -37,11 +37,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 /** The search box, with room at its side for the star of what was searched. */
-function Search({ idea, children }: { idea?: string; children?: ReactNode }) {
+function Search({ idea, star, children }: { idea?: string; star?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="relative lg:grid lg:grid-cols-[1fr_7rem] lg:items-center">
-      <IdeaForm compact idea={idea} />
-      <div className="absolute right-0 -bottom-2 lg:static lg:justify-self-end">{children}</div>
+    <div className="bg-sky">
+      <div className="page-width pt-1 lg:pt-2">
+        <div className="grid grid-cols-[1fr_2.75rem] items-end gap-1 lg:grid-cols-[1fr_7rem] lg:items-center lg:gap-4">
+          <IdeaForm compact idea={idea} />
+          {star}
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
@@ -53,11 +58,11 @@ async function Item({ searchParams }: Props) {
   if (idea.length < MIN_IDEA) {
     return (
       <>
-        <IdeaForm compact idea={idea} />
-        <div className="mt-8 space-y-8">
+        <Search idea={idea} />
+        <Message>
           <Notice>아이템을 두 글자 이상 적어 주세요.</Notice>
           <Tips />
-        </div>
+        </Message>
       </>
     );
   }
@@ -65,21 +70,27 @@ async function Item({ searchParams }: Props) {
   const market = typeof c === "string" ? c : undefined;
   return (
     <>
-      <Search idea={idea}>
-        <StarButton item={{ name, market }}>즐겨찾기</StarButton>
+      <Search
+        idea={idea}
+        star={
+          <StarButton item={{ name, market }} className="mb-1.5 lg:mb-0">
+            <span className="hidden font-bold lg:inline">즐겨찾기</span>
+          </StarButton>
+        }
+      >
+        {before.length >= MIN_IDEA && before !== idea && (
+          <p className="pt-3 text-[0.9375rem] lg:text-base">
+            <span className="text-muted">바꾸기 전 </span>
+            <Link
+              href={{ pathname: "/item", query: { q: before } }}
+              prefetch={false}
+              className="py-2 font-bold underline decoration-line-strong underline-offset-4 hover:decoration-foreground"
+            >
+              {before}
+            </Link>
+          </p>
+        )}
       </Search>
-      {before.length >= MIN_IDEA && before !== idea && (
-        <p className="mt-4">
-          <span className="text-muted">바꾸기 전: </span>
-          <Link
-            href={{ pathname: "/item", query: { q: before } }}
-            prefetch={false}
-            className="py-2 underline decoration-line-strong underline-offset-4 hover:text-accent hover:decoration-accent"
-          >
-            {before}
-          </Link>
-        </p>
-      )}
       <Suspense key={idea} fallback={<ResultsPending />}>
         <Results
           idea={name}
@@ -96,11 +107,12 @@ async function Item({ searchParams }: Props) {
 
 export default function ItemPage({ searchParams, params }: Props) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-4 pb-16 sm:px-8 sm:pt-8">
+    <main className="flex-1 pb-14">
       <Suspense
         fallback={
           <>
-            <Search />
+            {/* A space, so no "type here" flashes up for the moment before the idea is known. */}
+            <Search idea=" " />
             <ResultsPending />
           </>
         }

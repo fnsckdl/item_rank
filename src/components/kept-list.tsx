@@ -6,8 +6,7 @@ import { mondayAfter, weekName } from "@/lib/links";
 import type { Change, Named, Weekly } from "@/lib/weekly";
 import { GenRankLink } from "./genrank-link";
 import { ask, drop, KEY, keyOf, useAnswers, useKept, type Answer, type Kept } from "./kept-store";
-import { Star } from "./keep-button";
-import { Mark } from "./mark";
+import { MiniChair } from "./chair";
 
 const IN_KOREA: Record<Weekly["verdict"], string> = {
   exists: "한국에 이미 있습니다",
@@ -15,11 +14,11 @@ const IN_KOREA: Record<Weekly["verdict"], string> = {
   none: "한국에서 똑같은 건 찾지 못했습니다",
 };
 
-const LINE = "pb-2 text-muted md:py-2.5";
+const LINE = "pt-1 pb-4.5 text-[0.9375rem] text-muted lg:text-base";
 
 /** Its sides are a shadow, not padding, which alone could wrap to a line of its own after a link. */
 const Marked = ({ children }: { children: ReactNode }) => (
-  <mark className="bg-mark text-foreground shadow-[2px_0_0_var(--mark),-2px_0_0_var(--mark)]">
+  <mark className="rounded-sm bg-mark box-decoration-clone py-px text-foreground shadow-[3px_0_0_var(--mark),-3px_0_0_var(--mark)]">
     {children}
   </mark>
 );
@@ -126,11 +125,17 @@ function News({ answer, week, place }: { answer: Answer | undefined; week?: stri
   const { changes, lead, market, verdict } = weekly;
   return (
     <details>
-      <summary className={`${LINE} cursor-pointer hover:text-accent`}>
-        <span className="mr-0.5">{weekly.week === week ? "이번 주" : weekName(weekly.week)}</span>{" "}
-        {changes.length > 0 ? <Marked>{changes.map(brief).join(", ")}</Marked> : "달라진 점 없음"}
+      <summary className={LINE}>
+        {weekly.week === week ? "이번 주" : weekName(weekly.week)}{" "}
+        {changes.length > 0 ? (
+          <span className="ml-1">
+            <Marked>{changes.map(brief).join(", ")}</Marked>
+          </span>
+        ) : (
+          "달라진 점 없음"
+        )}
       </summary>
-      <div className="space-y-1 pb-3">
+      <div className="space-y-1 pb-3 text-[0.9375rem] lg:text-base">
         {changes.map((change) => (
           <p key={change.kind}>
             <ChangeText change={change} market={market} />
@@ -163,7 +168,7 @@ export function KeptList() {
   const answers = useAnswers();
   const wanted = kept.map(keyOf).join("\n\n");
   useEffect(() => ask(kept), [wanted]); // eslint-disable-line react-hooks/exhaustive-deps -- `kept` is new on every render
-  useEffect(() => document.querySelector("main[data-wait]")?.removeAttribute("data-wait"), []);
+  useEffect(() => document.querySelector("[data-wait]")?.removeAttribute("data-wait"), []);
   if (kept.length === 0) {
     return (
       <script
@@ -181,38 +186,44 @@ export function KeptList() {
   const week = told.sort().at(-1);
   const failed = kept.map(answerOf).find((a) => a?.state === "failed");
   return (
-    <section aria-labelledby="kept" className="mt-7 mb-12 sm:mt-10">
-      <h2 id="kept" className="flex items-center gap-2 text-xl font-bold">
-        <Star on className="size-5 text-accent" />
+    <section aria-labelledby="kept" className="mb-9 lg:mb-12">
+      <h2 id="kept" className="text-lg font-extrabold lg:text-2xl">
         즐겨찾기
       </h2>
-      <ul className="mt-2 divide-y divide-line border-y border-line-strong" aria-live="polite">
+      <ul
+        className="mt-1.5 gap-x-10 sm:grid sm:grid-cols-2 lg:mt-3 lg:grid-cols-3"
+        aria-live="polite"
+      >
         {kept.map((item) => {
           const answer = answerOf(item);
           const weekly = answer?.state === "told" ? answer.weekly : null;
           return (
             <li
               key={keyOf(item)}
-              className="grid grid-cols-[auto_1fr_auto] gap-x-3 py-1 md:grid-cols-[auto_17rem_1fr_auto] md:gap-x-4"
+              className="grid grid-cols-[auto_1fr_auto] content-start gap-x-3.5 pt-1.5"
             >
-              <Mark fill={weekly?.taken ?? null} open={weekly?.open} className="my-2 size-7" />
-              <h3 className="min-w-0 text-lg font-semibold break-words">
+              <MiniChair
+                className={`row-span-2 mt-2 h-9 lg:h-11 ${
+                  weekly ? (weekly.open ? "bg-free" : "bg-foreground") : "bg-line-strong"
+                }`}
+              />
+              <h3 className="min-w-0 text-lg font-bold break-words lg:text-xl">
                 <Link
                   href={{ pathname: "/item", query: { q: item.name, ...(item.market && { c: item.market }) } }}
                   prefetch={false}
-                  className="block py-2 underline decoration-line-strong underline-offset-4 hover:text-accent hover:decoration-accent"
+                  className="block pt-2 pb-1.5 decoration-line-strong underline-offset-4 hover:underline"
                 >
                   {item.name}
                 </Link>
               </h3>
-              <div className="col-span-2 col-start-2 min-w-0 md:col-span-1 md:col-start-auto">
+              <div className="col-span-2 col-start-2 min-w-0">
                 <News answer={answer} week={week} place={item.place} />
               </div>
               <button
                 type="button"
                 aria-label={`${item.name} 즐겨찾기에서 빼기`}
                 onClick={() => drop(item.name)}
-                className="col-start-3 row-start-1 min-h-11 cursor-pointer self-start pl-3 text-muted hover:text-foreground md:col-start-4"
+                className="col-start-3 row-start-1 -mb-1 min-h-11 cursor-pointer self-start pl-3 text-[0.9375rem] text-muted hover:text-foreground"
               >
                 빼기
               </button>
@@ -221,10 +232,10 @@ export function KeptList() {
         })}
       </ul>
       {failed?.state === "failed" && <p className="mt-2">{failed.message}</p>}
-      <p className="mt-2 text-sm text-pretty text-muted">
+      <p className="mt-2 text-sm text-pretty text-muted lg:mt-4">
         {week && (
           <>
-            {weekName(week)}의 AI 답변을 그 전 3주와 비교했습니다. 다음 비교는 {mondayAfter(week)}입니다. 새
+            주황색 의자는 빈자리가 있는 아이템입니다. {weekName(week)}의 AI 답변을 그 전 3주와 비교했습니다. 다음 비교는 {mondayAfter(week)}입니다. 새
             브랜드에는 답변 하나에만 나온 곳도 있습니다.{" "}
           </>
         )}

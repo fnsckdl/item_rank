@@ -1,4 +1,5 @@
 import { interestLevel, type BrandComparison } from "@/lib/analysis";
+import { unbroken } from "@/lib/lines";
 import { measuredIn } from "@/lib/links";
 import { analyzeIdea, errorMessage } from "@/lib/search";
 import { Notice } from "./feedback";
@@ -32,7 +33,7 @@ function Brand({ brand, answers }: { brand: BrandComparison; answers: number }) 
   return (
     <li className="py-5">
       <div className="flex items-baseline justify-between gap-4">
-        <h3 className="min-w-0 text-lg font-semibold break-words">
+        <h3 className="min-w-0 text-lg font-bold break-words lg:text-xl">
           <GenRankLink to="brand" slug={brand.slug}>{brand.name}</GenRankLink>
         </h3>
         <p className="shrink-0 text-sm text-muted tabular-nums">
@@ -44,8 +45,8 @@ function Brand({ brand, answers }: { brand: BrandComparison; answers: number }) 
         <Points label="다른 점" items={brand.different} />
       </dl>
       {brand.quote && (
-        <blockquote className="mt-3 rounded-sm bg-surface px-4 py-3">
-          <p>{brand.quote.text}</p>
+        <blockquote className="mt-3 rounded-2xl bg-soft px-5 py-4">
+          <p>{unbroken(brand.quote.text)}</p>
           <footer className="mt-1 text-sm text-muted">{brand.quote.model}의 답변</footer>
         </blockquote>
       )}
@@ -70,7 +71,7 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
   return (
     <div className="space-y-14">
       <section aria-labelledby="compare">
-        <h2 id="compare" className="text-2xl font-bold">
+        <h2 id="compare" className="text-2xl leading-snug font-extrabold lg:text-[2rem]">
           경쟁사마다 다른 점
         </h2>
         <p className="mt-2 text-muted">
@@ -80,15 +81,14 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
             <GenRankLink to="question" slug={data.question.slug}>{data.question.text}</GenRankLink>
             &rdquo;
           </strong>
-          에 AI가 답한
-          내용을 비교했습니다. 언급되지 않았다고 그 기능이 없다는 뜻은 아닙니다.{" "}
+          {"\u2060"}에 AI가 답한 내용을 비교했습니다. 언급되지 않았다고 그 기능이 없다는 뜻은 아닙니다.{" "}
           {measuredIn(data.week)}.
         </p>
 
         {brands.length > 0 ? (
           <>
             {(rare.length > 0 || expected.length > 0) && (
-              <ul className="mt-4 space-y-2 border-y border-line py-4 text-lg">
+              <ul className="mt-5 space-y-2 rounded-2xl bg-mark px-5 py-4 text-[1.0625rem] lg:text-lg">
                 {rare.length > 0 && (
                   <li>
                     <strong>차별점 후보:</strong>{" "}
@@ -120,7 +120,7 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
       </section>
 
       <section aria-labelledby="demand">
-        <h2 id="demand" className="text-2xl font-bold">
+        <h2 id="demand" className="text-2xl leading-snug font-extrabold lg:text-[2rem]">
           찾는 사람이 있는지
         </h2>
         <p className="mt-2 text-lg">
@@ -144,7 +144,7 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
 
       {sources && sources.domains.length > 0 && (
         <section aria-labelledby="sources">
-          <h2 id="sources" className="text-2xl font-bold">
+          <h2 id="sources" className="text-2xl leading-snug font-extrabold lg:text-[2rem]">
             AI가 많이 참고하는 곳
           </h2>
           <p className="mt-2 text-muted">
@@ -162,13 +162,13 @@ export async function Analysis({ idea, categoryKey }: { idea: string; categoryKe
               return (
                 <li key={d.domain} className="flex items-baseline justify-between gap-4 py-3">
                   <span className="min-w-0">
-                    <span className="font-semibold break-all">{d.domain}</span>
+                    <span className="font-bold break-all">{d.domain}</span>
                     {page && (
                       <a
                         href={page.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block break-words underline decoration-line-strong underline-offset-4 hover:text-accent"
+                        className="block break-words underline decoration-line-strong underline-offset-4 hover:decoration-foreground"
                       >
                         {page.title || "가장 많이 인용된 글"}
                       </a>

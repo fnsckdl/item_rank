@@ -1,15 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_KR } from "next/font/google";
-import Link from "next/link";
+import { Noto_Sans_KR } from "next/font/google";
 import { Install } from "@/components/install";
-import { KeptLink } from "@/components/keep-button";
-import { Mark } from "@/components/mark";
+import { TopBar } from "@/components/top-bar";
 import { APP_NAME, SITE_LINE, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const plexKr = IBM_Plex_Sans_KR({
-  variable: "--font-plex-kr",
-  weight: ["400", "600", "700"],
+const notoKr = Noto_Sans_KR({
+  variable: "--font-noto-kr",
   preload: false, // the Korean glyphs come in many small files, loaded as needed
 });
 
@@ -21,39 +18,28 @@ export const metadata: Metadata = {
   appleWebApp: { title: APP_NAME },
 };
 
-// The bar around the installed app takes the color of the page.
+// The bar around the installed app takes the color of the sky at the top of every page.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f5f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1816" },
+    { media: "(prefers-color-scheme: light)", color: "#bce2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#17344f" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ko"
-      className={`${plexKr.variable} h-full antialiased`}
-    >
+    <html lang="ko" className={`${notoKr.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <header className="mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between px-5 pt-2 sm:px-8">
-          <Link href="/" className="flex gap-1.5 py-2">
-            <Mark fill={1} className="size-5" />
-            <Mark fill={0.5} className="size-5" />
-            <Mark fill={0} className="size-5" />
-            <span className="sr-only">{SITE_NAME} 첫 화면</span>
-          </Link>
-          <KeptLink />
-        </header>
+        <TopBar name={SITE_NAME} />
         {children}
-        <footer className="mx-auto flex min-h-14 w-full max-w-6xl items-start justify-between gap-6 px-5 pb-2 text-sm text-muted sm:px-8">
-          <p className="shrink-0 py-2">
+        <footer className="page-width flex min-h-14 items-start justify-between gap-6 pb-2 text-sm text-muted">
+          <p className="shrink-0 py-3">
             Source:{" "}
             <a
               href="https://www.genrank.com/ko-kr"
               target="_blank"
               rel="noopener"
-              className="underline underline-offset-4 hover:text-accent"
+              className="underline underline-offset-4 hover:text-foreground"
             >
               GenRank.com
             </a>

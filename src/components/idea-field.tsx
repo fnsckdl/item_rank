@@ -40,7 +40,7 @@ export function IdeaField({ idea, min, max }: { idea: string; min: number; max: 
         autoComplete="off"
         enterKeyHint="search"
         placeholder={PLACEHOLDER}
-        className="resize-none overflow-hidden bg-transparent outline-none [grid-area:1/1] placeholder:font-normal placeholder:text-muted"
+        className="resize-none overflow-hidden bg-transparent outline-none [grid-area:1/1] placeholder:font-medium placeholder:text-muted"
       />
     </span>
   );

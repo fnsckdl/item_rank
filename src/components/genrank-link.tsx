@@ -19,7 +19,7 @@ export function GenRankLink({
       href={genrankPage(to, slug, language)}
       target="_blank"
       rel="noopener"
-      className="py-2 underline decoration-line-strong underline-offset-4 hover:text-accent hover:decoration-accent"
+      className="py-2 underline decoration-line-strong underline-offset-4 hover:decoration-foreground"
     >
       {children}
       <span className="sr-only"> (GenRank 페이지, 새 창)</span>

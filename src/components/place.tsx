@@ -1,18 +1,21 @@
-import type { ReactNode } from "react";
+import { unbroken } from "@/lib/lines";
 import { measuredIn } from "@/lib/links";
 import { particle } from "@/lib/particle";
 import type { ScoredBrand, Verdict } from "@/lib/score";
+import { Chair, type Seating } from "./chair";
 import { GenRankLink } from "./genrank-link";
-import { Mark } from "./mark";
+import { Seat } from "./seats";
 
-export const PLACES = {
-  ko: { name: "한국", tongue: "한국어" },
-  en: { name: "북미", tongue: "영어" },
-  ja: { name: "일본", tongue: "일본어" },
-} as const;
+export const PLACES = { ko: "한국", en: "북미", ja: "일본" } as const;
 type PlaceKey = keyof typeof PLACES;
 
-const FILL: Record<Verdict, number> = { exists: 1, similar: 0.5, none: 0 };
+/** Says what was found, never that nothing exists: GenRank does not list every brand. */
+const VERDICTS: Record<Verdict | "unknown", { seating: Seating; says: string }> = {
+  exists: { seating: "taken", says: "이미 있습니다" },
+  similar: { seating: "similar", says: "비슷한 것만 찾았습니다" },
+  none: { seating: "free", says: "찾지 못했습니다" },
+  unknown: { seating: "unknown", says: "확인하지 못했습니다" },
+};
 const FIRST = 3;
 
 interface PlaceFinding {
@@ -26,39 +29,56 @@ interface PlaceFinding {
   week: string;
 }
 
-/** Says what was found, never that nothing exists: GenRank does not list every brand. */
-function verdictText({ verdict, unknown }: PlaceFinding): string {
-  if (unknown.length > 0) return "확인하지 못했습니다";
-  if (verdict === "exists") return "이미 있습니다";
-  if (verdict === "similar") return "똑같은 건 찾지 못했고, 비슷한 건 있습니다";
-  return "똑같은 건 찾지 못했습니다";
-}
-
-const fillOf = ({ verdict, unknown }: PlaceFinding) => (unknown.length > 0 ? null : FILL[verdict]);
-
 const quoted = (words: string[]) => words.map((w) => `‘${w}’`).join(", ");
 
-function noteOf(place: PlaceKey, { unknown, missing }: PlaceFinding): string | null {
-  if (unknown.length > 0) {
-    return `${quoted(unknown)}의 ${PLACES[place].tongue} 단어를 몰라 빼고 찾았습니다.`;
-  }
-  if (missing.length === 0) return null;
-  const words = `${quoted(missing)}${particle(missing.at(-1)!, "을", "를")}`;
-  return `${words} 묻는 질문이 없어, 답변에 언급된 것만 확인했습니다.`;
+/** What to know about how a place was looked at. */
+export function noteOf({ unknown, missing }: Pick<PlaceFinding, "unknown" | "missing">): string | null {
+  const words = unknown.length > 0 ? unknown : missing;
+  if (words.length === 0) return null;
+  const them = `${quoted(words)}${particle(words.at(-1)!, "을", "를")}`;
+  return unknown.length > 0
+    ? `${them} 번역하지 못해 빼고 찾았습니다.`
+    : `${them} 묻는 질문이 없어, 답변에 언급된 것만 확인했습니다.`;
 }
 
-function Row({ mark, title, state, children }: { mark: ReactNode; title: string; state: string; children: ReactNode }) {
+/** Each note once, with all the places it is true of. */
+export function Notes({ notes }: { notes: { place: PlaceKey; note: string | null }[] }) {
+  const texts = [...new Set(notes.flatMap(({ note }) => note ?? []))];
+  if (texts.length === 0) return null;
   return (
-    <section className="group/place grid gap-x-10 gap-y-4 border-t border-line-strong py-6 md:grid-cols-[17rem_1fr]">
-      <div className="flex items-start gap-4">
-        {mark}
-        <h2>
-          <span className="block text-2xl leading-9 font-bold">{title}</span>
-          <span className="block text-balance">{state}</span>
-        </h2>
+    <div className="mt-5 space-y-1 text-[0.9375rem] text-pretty text-muted">
+      {texts.map((text) => (
+        <p key={text}>
+          {notes.flatMap(({ place, note }) => (note === text ? PLACES[place] : [])).join(", ")}:{" "}
+          {unbroken(text)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** The chair, whose seat it is, and what that means. */
+function Head({
+  place,
+  seating,
+  says,
+  looking = false,
+}: {
+  place: PlaceKey;
+  seating: Seating;
+  says: string;
+  looking?: boolean;
+}) {
+  return (
+    <>
+      <div className={`flex h-(--floor) items-end ${looking ? "motion-safe:animate-pulse" : ""}`}>
+        <Chair seating={seating} className="w-[5.75rem] sm:w-[6.75rem] lg:w-[8.75rem]" />
       </div>
-      <div className="min-w-0">{children}</div>
-    </section>
+      <div className={`pt-3 lg:pt-4 ${seating === "free" ? "text-free-text" : ""}`}>
+        <h2 className="text-xl leading-snug font-extrabold lg:text-3xl">{PLACES[place]}</h2>
+        <p className="text-sm font-bold text-balance lg:text-lg">{says}</p>
+      </div>
+    </>
   );
 }
 
@@ -69,125 +89,163 @@ function quoteOf({ name, quote }: ScoredBrand): string {
   return rest ?? text;
 }
 
-function Fit({ brand }: { brand: ScoredBrand }) {
-  return <span className="shrink-0 tabular-nums">일치도 {brand.fit}%</span>;
+interface Market {
+  key: string;
+  name_ko: string;
 }
 
-/** Whether the idea exists in one place, the closest brands first and the evidence on request. */
+const BrandLink = ({ brand, place }: { brand: ScoredBrand; place: PlaceKey }) => (
+  <GenRankLink to="brand" slug={brand.slug} language={place}>
+    {brand.name}
+  </GenRankLink>
+);
+
+/** Every brand found, each with what AI said about it. */
+function Evidence({
+  place,
+  market,
+  brands,
+  others,
+  measured,
+}: {
+  place: PlaceKey;
+  market: Market;
+  brands: ScoredBrand[];
+  /** Brands of the market that do not fit the idea; none when `brands` are such themselves. */
+  others: ScoredBrand[] | null;
+  measured: string;
+}) {
+  const name = PLACES[place];
+  return (
+    <>
+      <h3 className="font-bold lg:text-xl">
+        {others ? `${name}에서 찾은 ${brands.length}곳` : `${name}의 유사한 ${market.name_ko} 브랜드`}
+      </h3>
+      <ul className="mt-1 gap-x-12 md:grid md:grid-cols-2">
+        {brands.map((b) => (
+          <li key={b.id} className="py-2.5">
+            <div className="flex items-baseline justify-between gap-4 text-lg font-bold">
+              <span lang={place} className="min-w-0 break-keep">
+                <BrandLink brand={b} place={place} />
+              </span>
+              {others && (
+                <span className="shrink-0 text-base font-medium tabular-nums">일치도 {b.fit}%</span>
+              )}
+            </div>
+            {b.quote && (
+              <p className="mt-0.5">
+                <span lang={place}>{unbroken(quoteOf(b))}</span>{" "}
+                <span className="text-sm whitespace-nowrap text-muted">{b.quote.model}</span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      {others && others.length > 0 && (
+        <p className="py-2.5">
+          <span className="text-muted">같은 시장의 다른 브랜드: </span>
+          {others.map((b, i) => (
+            <span key={b.id} lang={place}>
+              {i > 0 && ", "}
+              <BrandLink brand={b} place={place} />
+            </span>
+          ))}
+        </p>
+      )}
+      <p className="mt-1 text-sm text-muted">
+        <GenRankLink to="market" slug={market.key} language={place}>
+          GenRank {name} {market.name_ko} 순위
+        </GenRankLink>
+        , {measured}
+      </p>
+    </>
+  );
+}
+
+/** Whether the idea exists in one place, with the closest brands; the evidence on request. */
 export function Place({
   place,
   market,
   finding,
 }: {
   place: PlaceKey;
-  market: { key: string; name_ko: string };
+  market: Market;
   finding: PlaceFinding;
 }) {
-  const { close, rivals, week } = finding;
+  const { close, rivals, week, unknown } = finding;
   const rated = close.length > 0;
   const brands = rated ? close : rivals;
-  const others = rated ? rivals : [];
-  const note = noteOf(place, finding);
-  const more = brands.length > FIRST || others.length > 0 || brands.some((b) => b.quote);
-  const link = (b: ScoredBrand) => (
-    <GenRankLink to="brand" slug={b.slug} language={place}>
-      {b.name}
-    </GenRankLink>
-  );
-  const inline = (list: ScoredBrand[]) =>
-    list.map((b, i) => (
-      <span key={b.id} lang={place}>
-        {i > 0 && ", "}
-        {link(b)}
-      </span>
-    ));
+  const others = rated ? rivals : null;
+  const withQuotes = brands.some((b) => b.quote);
+  const measured = measuredIn(week, place);
 
   return (
-    <Row
-      mark={<Mark fill={fillOf(finding)} />}
-      title={PLACES[place].name}
-      state={verdictText(finding)}
+    <Seat
+      place={place}
+      name={PLACES[place]}
+      more={withQuotes ? "AI 답변 보기" : "모두 보기"}
+      said={
+        (withQuotes || brands.length > FIRST || Boolean(others?.length)) && (
+          <Evidence {...{ place, market, brands, others, measured }} />
+        )
+      }
     >
-      {rated ? (
-        <ul className="group-has-[details[open]]/place:hidden">
+      <Head place={place} {...VERDICTS[unknown.length > 0 ? "unknown" : finding.verdict]} />
+      <div className="w-full pt-2 text-sm leading-relaxed lg:pt-3 lg:text-lg">
+        <p className="text-muted lg:text-base">
+          {rated
+            ? "일치도"
+            : brands.length > 0
+              ? `유사한 ${market.name_ko}`
+              : `소개할 만한 ${market.name_ko} 브랜드도 찾지 못했습니다.`}
+        </p>
+        <ul>
           {brands.slice(0, FIRST).map((b) => (
-            <li key={b.id} className="flex items-baseline justify-between gap-4 py-1.5">
-              <span lang={place} className="min-w-0 text-lg font-semibold break-words">
-                {link(b)}
+            <li key={b.id} className="py-0.5">
+              {/* As wide as the name, so its number follows in the same line or drops below it. */}
+              <span lang={place} className="line-clamp-2 [display:-webkit-inline-box] max-w-full align-bottom break-keep">
+                <BrandLink brand={b} place={place} />
               </span>
-              <Fit brand={b} />
+              {rated && <span className="text-muted tabular-nums"> {b.fit}%</span>}
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="py-1.5 text-lg group-has-[details[open]]/place:hidden">
-          {brands.length > 0 ? (
-            <>
-              <span className="text-muted">대신 유사한 {market.name_ko} 브랜드: </span>
-              {inline(brands.slice(0, FIRST))}
-            </>
-          ) : (
-            `소개할 만한 ${market.name_ko} 브랜드도 찾지 못했습니다.`
-          )}
-        </p>
-      )}
-      {more && (
-        <details className="group/all">
-          <summary className="cursor-pointer py-2 text-accent">
-            <span className="group-open/all:hidden">
-              {brands.length > FIRST ? `${brands.length}곳 모두, ` : ""}AI가 뭐라고 했는지 보기
-            </span>
-            <span className="hidden group-open/all:inline">접기</span>
-          </summary>
-          {!rated && <p className="text-muted">대신 유사한 {market.name_ko} 브랜드입니다.</p>}
-          <ul className="divide-y divide-line">
-            {brands.map((b) => (
-              <li key={b.id} className="py-3">
-                <div className="flex items-baseline justify-between gap-4">
-                  <span lang={place} className="min-w-0 text-lg font-semibold break-words">
-                    {link(b)}
-                  </span>
-                  {rated && <Fit brand={b} />}
-                </div>
-                {b.quote && (
-                  <p className="mt-1">
-                    <span lang={place}>{quoteOf(b)}</span>{" "}
-                    <span className="text-sm text-muted">{b.quote.model}</span>
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-          {others.length > 0 && (
-            <p className="border-t border-line py-3">
-              <span className="text-muted">같은 시장의 다른 브랜드: </span>
-              {inline(others)}
-            </p>
-          )}
-        </details>
-      )}
-      <p className="mt-2 text-sm text-muted">
-        {note && <>{note} </>}
+        {brands.length > FIRST && <p className="text-muted lg:text-base">외 {brands.length - FIRST}곳</p>}
+      </div>
+      <p className="pt-2 text-[0.8125rem] leading-normal text-muted lg:text-sm">
         <GenRankLink to="market" slug={market.key} language={place}>
-          GenRank {PLACES[place].name} {market.name_ko} 순위
+          GenRank <span className="sr-only">{`${PLACES[place]} ${market.name_ko} `}</span>순위
         </GenRankLink>
-        , {measuredIn(week, place)}
+        <br />
+        {measured.replace(/^\d+년 /, "")}
       </p>
-    </Row>
+    </Seat>
   );
 }
 
-/** A place still being looked at, or one with nothing to look at. */
-export function PlacePending({ place, state, children }: { place: PlaceKey; state: string; children?: ReactNode }) {
+/** A place still being looked at, or one that was not or could not be. */
+export function PlacePending({
+  place,
+  state,
+  looking = false,
+}: {
+  place: PlaceKey;
+  state: string;
+  looking?: boolean;
+}) {
   return (
-    <Row mark={<Mark fill={null} />} title={PLACES[place].name} state={state}>
-      {children ?? (
-        <div aria-hidden className="space-y-3 pt-2 motion-safe:animate-pulse">
-          <div className="h-5 w-3/5 rounded-sm bg-line" />
-          <div className="h-5 w-2/5 rounded-sm bg-line" />
-          <div className="h-5 w-1/2 rounded-sm bg-line" />
+    <Seat place={place} name={PLACES[place]}>
+      <Head place={place} seating="unknown" says={state} looking={looking} />
+      {looking && (
+        <div
+          aria-hidden
+          className="grid w-full justify-items-center gap-3 pt-4 motion-safe:animate-pulse lg:gap-4 lg:pt-6"
+        >
+          <div className="h-4 w-4/5 rounded-lg bg-soft" />
+          <div className="h-4 w-3/5 rounded-lg bg-soft" />
+          <div className="h-4 w-2/3 rounded-lg bg-soft" />
         </div>
       )}
-    </Row>
+    </Seat>
   );
 }

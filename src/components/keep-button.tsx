@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { drop, keep, useKept, type Kept } from "./kept-store";
 
@@ -24,11 +23,11 @@ export function Star({ on, className = "size-6" }: { on: boolean; className?: st
 /** Puts an idea among the favorites under the search box, or takes it out again. */
 export function StarButton({
   item,
-  boxed = false,
+  className = "",
   children,
 }: {
   item: Kept;
-  boxed?: boolean;
+  className?: string;
   children?: ReactNode;
 }) {
   const kept = useKept().some((k) => k.name === item.name);
@@ -39,9 +38,7 @@ export function StarButton({
       aria-label={`${item.name} 즐겨찾기`}
       title={children ? undefined : "즐겨찾기"}
       onClick={() => (kept ? drop(item.name) : keep(item))}
-      className={`flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 hover:text-accent aria-pressed:text-accent ${
-        boxed ? "rounded-sm border border-line-strong hover:border-accent aria-pressed:border-accent" : ""
-      } ${boxed && children ? "px-3" : ""}`}
+      className={`flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl ${className}`}
     >
       <Star on={kept} />
       {children}
@@ -54,12 +51,12 @@ export function KeepIdea({ item }: { item: Kept }) {
   const kept = useKept().some((k) => k.name === item.name);
   return (
     <div className="mt-5 flex items-center gap-4">
-      <StarButton item={item} boxed>
+      <StarButton item={item} className="bg-soft px-4 font-bold hover:bg-soft-hover">
         즐겨찾기
       </StarButton>
-      <p className="text-muted">
+      <p className="text-[0.9375rem] text-pretty text-muted lg:text-base">
         {kept ? (
-          <Link href="/" className="py-2 text-accent underline underline-offset-4">
+          <Link href="/" className="py-2 text-foreground underline decoration-line-strong underline-offset-4 hover:decoration-foreground">
             첫 화면 검색창 아래에 넣었습니다
           </Link>
         ) : (
@@ -67,17 +64,5 @@ export function KeepIdea({ item }: { item: Kept }) {
         )}
       </p>
     </div>
-  );
-}
-
-/** Leads from any other page to the favorites on the first one. */
-export function KeptLink() {
-  const kept = useKept().length;
-  const home = usePathname() === "/";
-  if (kept === 0 || home) return null;
-  return (
-    <Link href="/" className="py-2 underline-offset-4 hover:text-accent hover:underline">
-      내 즐겨찾기 {kept}
-    </Link>
   );
 }
