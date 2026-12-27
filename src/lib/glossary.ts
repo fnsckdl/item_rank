@@ -26,7 +26,7 @@ const WORDS = `
 일회용*|disposable,single-use|使い捨て
 리필*|refill,refillable|詰め替え,リフィル
 대용량*|bulk,large-capacity,family-size|大容量,業務用
-소포장*|single-serve,small-batch|小分け,個包装
+소포장*|individually wrapped,single-serving|小分け,個包装
 미니|mini,compact|ミニ,コンパクト
 소형|compact,mini,small|小型,コンパクト
 대형|large,oversized|大型
@@ -183,7 +183,8 @@ const WORDS = `
 콜라겐*|collagen|コラーゲン
 홍삼|red ginseng,ginseng|高麗人参,紅参
 반려동물|pet,pets|ペット
-반려견|dog|犬
+반려견|dog,pet-friendly|犬,ペット可,ペット同伴
+애견|dog,pet-friendly|犬,ペット可,ペット同伴
 강아지*|dog,puppy|犬,ドッグ
 강아지똥|dog poop,dog waste|犬の糞,犬のフン
 고양이*|cat,kitten|猫,キャット
@@ -211,7 +212,7 @@ const WORDS = `
 커플*|couple|カップル
 가족*|family,families|家族,ファミリー
 1인*|solo,for one person|一人用,ひとり用
-1인용*|solo,single-serve,for one person|一人用,ひとり用
+1인용*|single-serve,personal-size,for one person,solo|一人用,ひとり用
 1인가구*|living alone,single-person household|一人暮らし
 외국인*|foreigner,expat|外国人
 장애인*|disability,disabled,accessibility|障がい者,障害者,バリアフリー
@@ -456,7 +457,7 @@ const WORDS = `
 영어*|English|英語,英会話
 일본어*|Japanese|日本語
 중국어*|Chinese|中国語
-한국어*|Korean|韓国語
+한국어*|learn Korean,learning Korean,Korean language|韓国語
 스페인어*|Spanish|スペイン語
 프랑스어*|French|フランス語
 외국어|foreign language,language learning|外国語,語学
@@ -498,7 +499,8 @@ const WORDS = `
 요가|yoga|ヨガ
 필라테스|pilates|ピラティス
 명상*|meditation,mindfulness|瞑想,マインドフルネス
-운동*|workout,working out,exercise,sports|運動,スポーツ,ワークアウト
+운동*|workout,working out,exercise|運動,ワークアウト
+스포츠*|sports|スポーツ
 러닝*|running|ランニング
 수영*|swimming|水泳,スイミング
 등산*|hiking|登山,ハイキング
@@ -656,6 +658,561 @@ const WORDS = `
 진로|career|進路,キャリア
 신분증|ID card,digital ID,identity|身分証
 인증서|certificate|証明書
+털|fur,hair|毛
+양털|sheepskin,sherpa,wool|羊毛,ボア
+오리털|duck down,down|ダックダウン
+거위털|goose down|グースダウン
+다운|down|ダウン
+울|wool|ウール
+캐시미어|cashmere|カシミヤ
+면|cotton|綿,コットン
+순면|100% cotton,cotton|綿100%,コットン
+린넨|linen|リネン,麻
+종이|paper|紙
+플라스틱|plastic|プラスチック
+스테인리스|stainless steel|ステンレス
+스텐|stainless steel|ステンレス
+실리콘|silicone|シリコン,シリコーン
+나무|wood,wooden|木製,木
+티타늄|titanium|チタン
+알루미늄|aluminum|アルミ
+고무|rubber|ゴム
+코르크|cork|コルク
+규조토|diatomaceous earth|珪藻土
+옻칠|lacquer,lacquered|漆
+단팥|red bean|あんこ,小豆
+팥|red bean|小豆,あずき
+크림|cream|クリーム
+생크림|whipped cream,fresh cream|生クリーム
+마늘|garlic|ガーリック,にんにく
+양파|onion|玉ねぎ
+새우|shrimp|エビ,海老
+참치|tuna|ツナ,マグロ
+연어|salmon|サーモン,鮭
+오징어|squid|イカ
+오이|cucumber|きゅうり
+토마토|tomato|トマト
+바나나|banana|バナナ
+망고|mango|マンゴー
+복숭아|peach|桃,ピーチ
+레몬|lemon|レモン
+블루베리|blueberry|ブルーベリー
+땅콩|peanut|ピーナッツ
+아몬드|almond|アーモンド
+호두|walnut|くるみ
+밤|chestnut|栗
+콩|soybean,bean|大豆,豆
+현미|brown rice|玄米
+통밀|whole wheat|全粒粉
+호밀|rye|ライ麦
+보리|barley|大麦
+흑임자|black sesame|黒ごま
+인삼|ginseng|高麗人参
+생강|ginger|生姜
+계피|cinnamon|シナモン
+바닐라|vanilla|バニラ
+초코|chocolate|チョコ
+흑당|brown sugar|黒糖
+치즈맛|cheese flavored,cheesy|チーズ味
+투명|clear,transparent|透明,クリア
+자석|magnetic|マグネット,磁石
+스마트*|smart|スマート
+보온*|insulated,keeps drinks hot|保温
+자동|automatic|自動
+태블릿용|for tablets|タブレット用
+차량용|for cars,car|車載,車用
+캠핑용|camping|キャンプ用
+업소용|commercial|業務用
+어린이용|kids,for kids|子供用,キッズ
+커플용|for couples|カップル
+왕|jumbo,giant|特大,ジャンボ
+청소년*|teen,teens,teenager|10代,中高生,ティーン
+십대|teen,teenager|10代
+사춘기|puberty,tween|思春期
+20대|20s,twenties|20代
+30대*|30s,over 30|30代
+40대*|40s,over 40|40代
+50대*|50s,over 50|50代
+60대*|60s,over 60|60代
+중년*|middle-aged,over 50|中年,ミドル世代
+중장년|middle-aged,over 50|中高年
+어르신|seniors,elderly,older adults|高齢者,シニア,お年寄り
+할머니|grandma,elderly|おばあちゃん,高齢者
+할아버지|grandpa,elderly|おじいちゃん,高齢者
+독거노인|elderly living alone,seniors living alone|一人暮らしの高齢者,独居
+갱년기*|menopause|更年期
+은퇴자|retirees,retirement|定年後,シニア
+신혼부부*|newlyweds,newlywed|新婚
+맞벌이*|working parents,dual-income|共働き
+부모|parents|親,両親
+부모님|parents|親,両親
+엄마|mom,moms,mothers|ママ,お母さん
+아빠*|dad,dads,fathers|パパ,お父さん
+한부모|single parents,single mom|ひとり親,シングルマザー
+자취생*|small apartment,living alone|一人暮らし
+군인*|military,soldiers|軍人,自衛隊
+농부|farmers|農家
+농민|farmers|農家
+어부|fishermen|漁師
+운전자|drivers|ドライバー
+택시기사|taxi drivers|タクシー運転手
+배달기사|delivery drivers|配達員
+라이더|riders,delivery riders|ライダー,配達員
+선생님|teachers|先生,教師
+교사*|teachers|教師,先生
+간호사*|nurses|看護師,ナース
+개발자*|developers|開発者,エンジニア
+디자이너*|designers|デザイナー
+유튜버*|YouTubers,YouTube creators|YouTuber
+크리에이터*|creators,content creators|クリエイター
+인플루언서|influencers|インフルエンサー
+작가|writers,authors|作家,ライター
+스타트업*|startups|スタートアップ
+중소기업*|small businesses,small business,SMB|中小企業
+사장님|small business owners|経営者,店主
+주부|homemakers,stay-at-home|主婦
+환자|patients|患者
+당뇨*|diabetes,diabetics,diabetic|糖尿病
+당뇨환자|diabetics,diabetic|糖尿病
+고혈압*|high blood pressure,hypertension|高血圧
+암환자|cancer patients|がん患者
+시각장애인|blind,visually impaired|視覚障害,視覚障がい
+청각장애인|deaf,hard of hearing|聴覚障害,聴覚障がい
+휠체어|wheelchair,wheelchairs|車椅子,車いす
+자폐|autism,autistic|自閉症
+ADHD*|ADHD|ADHD
+채식주의자|vegetarian,vegans|ベジタリアン
+운동선수*|athletes|アスリート
+골퍼|golfers|ゴルファー
+러너|runners|ランナー
+수험생*|students studying for exams,exam prep|受験生
+취준생|job seekers|就活生
+유학생|international students|留学生
+관광객|tourists|観光客
+여행자*|travelers|旅行者
+쌍둥이*|twins|双子
+다자녀|big families,multiple kids|多子
+반려인|pet owners|飼い主
+애견인|dog owners|愛犬家
+애묘인|cat owners|愛猫家
+평발*|flat feet|扁平足
+빅사이즈*|plus size,plus-size|大きいサイズ,プラスサイズ
+좌식|floor seating,sitting|座椅子,座る
+봄|spring season,springtime|春
+가을|autumn,fall season|秋
+장마|rainy season,rainy days|梅雨
+비|rain,rainy|雨
+비오는날|rainy days,rain|雨の日
+눈|snow|雪
+새벽|early morning,overnight|早朝
+야간*|night,overnight|夜間
+심야*|late-night|深夜
+아침*|breakfast,morning|朝食,朝
+점심|lunch|ランチ,昼食
+저녁|dinner|夕食,ディナー
+휴가|vacation|休暇,バカンス
+방학|school break,summer camp|夏休み
+명절|holidays|お正月,お盆
+설날|Lunar New Year|旧正月,お正月
+추석|Chuseok|お盆
+크리스마스*|Christmas|クリスマス
+생일*|birthday|誕生日
+발렌타인데이*|Valentine's|バレンタイン
+할로윈*|Halloween|ハロウィン
+입학|back to school|入学
+졸업|graduation|卒業
+출산*|baby shower,newborn gift|出産祝い,出産
+집들이*|housewarming|引っ越し祝い,新居祝い
+출퇴근*|commuting,commute|通勤
+통학|going to school,commuting|通学
+비상*|emergency,emergencies|非常用,緊急
+재난|disaster,emergency|災害
+정전|power outage,blackout|停電
+지진|earthquake|地震
+화재|fire safety,fire|火災
+욕실|bathroom|浴室,お風呂
+주방|kitchen|キッチン
+부엌|kitchen|キッチン
+거실|living room|リビング
+침실|bedroom|寝室
+베란다|balcony|ベランダ
+현관|entryway,front door|玄関
+화장실|bathroom,toilet|トイレ
+마당|backyard,yard|庭
+옥상|rooftop|屋上
+학교|school|学校
+교실|classroom|教室
+해변*|beach|ビーチ,海
+바다|sea,ocean|海
+비행기*|airplane,flights,in-flight|飛行機,機内
+기내*|carry-on,in-flight|機内
+차박*|car camping|車中泊
+자동차용|car,in-car|車用
+사무용*|office|オフィス用,事務用
+가정용*|home use,at-home|家庭用
+학교용|school|学校用
+병원용|medical-grade,hospital|医療用
+의료용*|medical,medical-grade|医療用
+산업용|industrial|業務用,産業用
+전문가용|professional,pro|プロ用,業務用
+옥수수전분|cornstarch|コーンスターチ
+사탕수수*|sugarcane|さとうきび,サトウキビ
+커피찌꺼기*|coffee grounds|コーヒーかす
+폐플라스틱|recycled plastic,plastic waste|再生プラスチック,廃プラスチック
+페트병|plastic bottles,PET bottles|ペットボトル
+재생지|recycled paper|再生紙
+폐지|waste paper,recycled paper|古紙
+폐의류|textile waste,old clothes|古着
+쌀겨|rice bran|米ぬか
+볏짚|rice straw|稲わら
+왕겨|rice husk|もみ殻
+음식물쓰레기*|food waste|生ごみ,フードロス
+비건가죽*|vegan leather|ヴィーガンレザー
+인조가죽|faux leather,vegan leather|フェイクレザー,合皮
+세라믹*|ceramic|セラミック
+주물*|cast iron,cast-iron|鋳鉄,鋳物
+무쇠*|cast iron,cast-iron|鋳鉄,鉄
+구리|copper|銅
+실버|silver|シルバー
+골드|gold|ゴールド
+금|gold|金,ゴールド
+은|silver|銀,シルバー
+다이아몬드|diamond|ダイヤモンド
+랩다이아*|lab-grown diamond,lab-grown|ラボグロウンダイヤモンド,人工ダイヤモンド
+진주|pearl|パール,真珠
+크리스탈|crystal|クリスタル
+레진|resin|レジン
+모달*|modal|モダール
+텐셀*|Tencel,lyocell|テンセル
+메모리폼*|memory foam|低反発,メモリーフォーム
+라텍스*|latex|ラテックス
+극세사*|microfiber|マイクロファイバー
+스펀지|sponge,foam|スポンジ
+벨벳*|velvet|ベルベット
+코듀로이*|corduroy|コーデュロイ
+데님*|denim|デニム
+고어텍스*|Gore-Tex|ゴアテックス
+플리스*|fleece|フリース
+고양이털|cat hair,cat fur|猫の毛
+강아지털|dog hair,dog fur|犬の毛
+애견털|dog hair,pet hair|犬の毛,ペットの毛
+머리카락|hair|髪の毛
+탄소섬유*|carbon fiber|カーボン,炭素繊維
+카본*|carbon,carbon fiber|カーボン
+그래핀|graphene|グラフェン
+황토|red clay,clay|黄土
+숯|charcoal|炭
+편백*|hinoki,cypress|ヒノキ,桧
+편백나무|hinoki,cypress|ヒノキ,桧
+한지|hanji,Korean paper|韓紙
+소가죽|cowhide,genuine leather|牛革
+폴리에스터|polyester|ポリエステル
+천연고무|natural rubber|天然ゴム
+해조류|seaweed,algae|海藻
+미역|seaweed,wakame|わかめ
+맥주박|spent grain,brewer's grain|ビール粕
+두유박|okara|おから
+비지|okara|おから
+귤껍질|citrus peel,orange peel|みかんの皮
+과일껍질|fruit peel|果物の皮
+달걀껍데기|eggshell|卵の殻
+조개껍데기|seashell,oyster shell|貝殻
+발열*|heated,heating|発熱,電熱
+난방|heated,heating|暖房,ヒーター
+냉각*|cooling|冷却
+방한*|cold-weather,for winter|防寒
+방풍*|windproof|防風
+생활방수|water-resistant|生活防水
+발수*|water-repellent|撥水
+방진|dustproof|防塵
+내열*|heat-resistant|耐熱
+방염|fire-resistant,fireproof|難燃,防炎
+방탄|bulletproof|防弾
+충격방지|shockproof|耐衝撃
+충격흡수*|shock-absorbing,cushioned|衝撃吸収
+미끄럼방지*|non-slip,anti-slip,slip-resistant|滑り止め
+김서림방지*|anti-fog|曇り止め,くもり止め
+도난방지*|anti-theft|盗難防止
+분실방지*|lost-item,trackers,tracker|紛失防止,なくしもの
+소음차단|noise-blocking,noise reduction|遮音,防音
+저소음*|quiet,low-noise|静音,低騒音
+무소음*|silent,noiseless|無音,静音
+자외선차단*|UV protection,UPF|UVカット,紫外線
+블루라이트차단*|blue light|ブルーライト
+전자파차단|EMF|電磁波
+정전기방지|anti-static|静電気防止
+탈취*|deodorizing,odor-eliminating,odor control|消臭
+살균*|sanitizing,sterilizing,UV sanitizer|除菌,殺菌
+소독|disinfecting,sanitizing|消毒
+위생|hygienic|衛生的,衛生
+분리형*|detachable|分離型,取り外し
+조립식*|flat-pack,easy to assemble|組み立て式
+모듈형*|modular|モジュール式
+높이조절*|height-adjustable,adjustable-height|高さ調節,高さ調整,昇降
+조절가능|adjustable|調節可能
+확장형*|expandable,extendable|拡張,伸縮
+신축성|stretchy,stretch|ストレッチ,伸縮性
+양면*|reversible,double-sided|両面,リバーシブル
+야광*|glow-in-the-dark|蓄光,光る
+LED*|LED|LED
+적외선|infrared|赤外線
+초음파*|ultrasonic|超音波
+진공*|vacuum-insulated,vacuum-sealed|真空
+스팀*|steam|スチーム
+필터|filter|フィルター
+센서*|sensor,motion-sensing,touchless|センサー
+터치|touch,touchscreen|タッチ
+원터치*|one-touch,pop-up|ワンタッチ
+흡착식|suction|吸盤
+부착형|stick-on,adhesive|貼る,貼り付け
+무타공*|no-drill,drill-free|穴あけ不要,突っ張り
+빌트인*|built-in|ビルトイン
+이동식*|movable,rolling,on wheels|移動式,キャスター付き
+초소형*|ultra-compact,tiny|超小型
+슬림*|slim|スリム,薄型
+와이드*|wide|ワイド,幅広
+오버사이즈*|oversized|オーバーサイズ
+고화질*|4K,high-resolution|高画質,4K
+고음질*|hi-fi,high-fidelity,hi-res|高音質,ハイレゾ
+고성능*|high-performance|高性能,ハイスペック
+절전*|energy-efficient,energy-saving|省エネ,節電
+에너지절약*|energy-efficient,energy-saving|省エネ,節電
+절수*|water-saving,low-flow|節水
+단열*|insulation,insulating|断熱
+탄소중립|carbon-neutral|カーボンニュートラル
+공정무역*|fair trade,fair-trade|フェアトレード
+동물복지*|cage-free,free-range,humane|平飼い,アニマルウェルフェア
+크루얼티프리*|cruelty-free|クルエルティフリー
+로컬*|locally sourced,local|地元,地産地消
+국산|Korean-made,domestic|国産
+수입|imported|輸入
+무농약*|pesticide-free|無農薬
+무항생제*|antibiotic-free|抗生物質不使用
+무첨가*|additive-free,no additives|無添加
+무색소|dye-free,no artificial colors|無着色
+할랄*|halal|ハラール,ハラル
+키토*|keto|ケト
+저탄고지*|keto,low-carb|低糖質,ケト
+저탄수화물*|low-carb|低糖質,糖質オフ,糖質制限
+저탄수|low-carb|低糖質,糖質オフ
+저지방*|low-fat|低脂肪
+무지방*|fat-free,nonfat|無脂肪
+고칼슘|high-calcium,calcium|カルシウム
+식이섬유*|high-fiber,fiber|食物繊維
+슈퍼푸드*|superfood|スーパーフード
+오메가3*|omega-3,fish oil|オメガ3
+마그네슘*|magnesium|マグネシウム
+철분*|iron supplement|鉄分
+칼슘*|calcium|カルシウム
+루테인*|lutein|ルテイン
+멜라토닌*|melatonin|メラトニン
+CBD*|CBD|CBD
+크레아틴*|creatine|クレアチン
+전해질*|electrolyte|電解質
+매운맛*|spicy|辛口,激辛
+순한맛|mild|甘口,マイルド
+단짠|sweet and salty|甘じょっぱい
+민트초코|mint chocolate|チョコミント
+유자*|yuzu|ゆず,柚子
+얼그레이|Earl Grey|アールグレイ
+한입*|bite-sized,bite-size|ひと口,一口サイズ
+스틱형|stick pack|スティック
+분말|powder,powdered|粉末,パウダー
+가루|powder,powdered|粉末,パウダー
+액상|liquid|液体
+고체*|solid,shampoo bar,bar soap|固形
+젤타입|gel|ジェル
+젤형|gel|ジェル
+패치*|patch,patches|パッチ
+스프레이*|spray|スプレー
+시트|sheets|シート
+롤온|roll-on|ロールオン
+캐릭터*|character|キャラクター
+동물모양|animal-shaped|動物型
+하트모양|heart-shaped|ハート型
+커스텀*|custom,customizable|カスタム,カスタマイズ
+각인*|engraved,personalized|刻印,名入れ
+이니셜|initial,monogrammed|イニシャル
+이름|name,personalized|名入れ,名前
+한국|Korean|韓国
+한국식|Korean-style,Korean|韓国風,韓国式
+일본|Japanese|日本
+일본식|Japanese-style,Japanese|和風,日本式
+중국|Chinese|中国
+미국|American|アメリカ
+태국|Thai|タイ
+베트남|Vietnamese|ベトナム
+인도|Indian|インド
+멕시코|Mexican|メキシコ
+이탈리아|Italian|イタリア
+프랑스|French|フランス
+북유럽*|Scandinavian,Nordic|北欧
+레트로*|retro|レトロ
+앤틱*|antique|アンティーク
+미니멀*|minimalist|ミニマル,ミニマリスト
+럭셔리*|luxury|高級,ラグジュアリー
+저가|budget,cheap|低価格,格安
+초저가|cheapest,ultra-cheap|激安,格安
+반값|half-price|半額
+무료체험|free trial|無料体験,無料トライアル
+당일배송*|same-day delivery|当日配送,即日配送
+새벽배송|early morning delivery,overnight delivery|早朝配送
+무료배송|free shipping|送料無料
+픽업*|pickup|受け取り,ピックアップ
+예약제|by appointment,appointment-only|予約制
+1대1*|one-on-one,1-on-1|マンツーマン
+일대일|one-on-one,1-on-1|マンツーマン
+그룹*|group|グループ
+소그룹*|small group,small-group|少人数
+셀프*|self-service,do-it-yourself,DIY|セルフ
+원데이*|one-day,drop-in|1日体験,ワンデー
+체험*|hands-on,trial|体験
+교육용*|educational|教育用,知育
+익명*|anonymous|匿名
+실시간*|real-time|リアルタイム
+위치기반|location-based|位置情報
+블록체인|blockchain|ブロックチェーン
+메타버스*|metaverse|メタバース
+VR*|VR,virtual reality|VR
+가상현실|VR,virtual reality|VR,仮想現実
+AR*|AR,augmented reality|AR,拡張現実
+증강현실|AR,augmented reality|AR,拡張現実
+3D프린팅*|3D-printed,3D printing|3Dプリント,3Dプリンター
+3D프린터|3D printer|3Dプリンター
+인공지능*|AI,artificial intelligence|AI,人工知能
+사물인터넷|IoT|IoT
+QR코드|QR code|QRコード
+음성인식*|voice-controlled,voice recognition,voice-activated|音声認識
+핸즈프리*|hands-free|ハンズフリー
+한손|one-handed,one hand|片手
+앱연동*|app-controlled,app-connected|アプリ連携,アプリ連動
+스마트폰연동|app-controlled,smart|アプリ連携,スマホ連携
+와이파이|Wi-Fi|Wi-Fi
+건전지|battery-operated,battery-powered|電池式
+관절*|joint pain,joint health,arthritis|関節
+허리*|lower back,back pain,lumbar|腰痛,腰
+허리통증|lower back pain,back pain|腰痛
+무릎*|knee,knees|膝,ひざ
+어깨*|shoulder,shoulders|肩こり,肩
+손목*|wrist|手首
+발목*|ankle|足首
+거북목|neck pain,forward head,tech neck|ストレートネック,首こり
+목디스크|neck pain|首の痛み
+족저근막염*|plantar fasciitis|足底筋膜炎
+눈건강*|eye health,dry eyes|目の健康,ドライアイ
+안구건조증|dry eyes|ドライアイ
+장건강*|gut health,digestive|腸活,腸内環境
+간건강*|liver|肝臓
+면역력*|immune,immunity|免疫
+피로회복*|energy,fatigue,recovery|疲労回復
+피로|fatigue,tired|疲労
+혈압|blood pressure|血圧
+혈당*|blood sugar,glucose|血糖
+콜레스테롤*|cholesterol|コレステロール
+변비*|constipation|便秘
+불면증*|insomnia,sleep|不眠,睡眠
+숙면*|sleep,deep sleep|快眠,熟睡
+스트레스*|stress,stress relief|ストレス
+코골이*|snoring|いびき
+입냄새*|bad breath|口臭
+발냄새*|foot odor,smelly feet|足の臭い,足のニオイ
+냄새|odor,smell|臭い,ニオイ
+땀*|sweat,sweat-wicking,sweating|汗
+비염*|allergies,allergy|鼻炎,花粉症
+미세먼지*|dust,air pollution,smoke|PM2.5,ほこり
+꽃가루|pollen|花粉
+먼지|dust|ほこり,ホコリ
+미백*|whitening,brightening|美白,ホワイトニング
+각질*|exfoliating,dead skin,callus|角質
+모공*|pores,pore|毛穴
+기미*|dark spots,melasma,hyperpigmentation|シミ
+잡티*|dark spots,blemishes|シミ,そばかす
+다크서클*|dark circles|クマ
+흉터*|scars,scar|傷跡,ニキビ跡
+홍조*|redness,rosacea|赤み,赤ら顔
+지성*|oily skin,oily|脂性肌,オイリー肌
+건성*|dry skin|乾燥肌
+복합성|combination skin|混合肌
+곱슬머리*|curly hair,frizzy|くせ毛
+새치*|gray hair|白髪
+손상모*|damaged hair|ダメージヘア,ダメージ
+두피*|scalp|頭皮
+체취*|body odor|体臭,ワキガ
+노령묘*|senior cats,senior cat|シニア猫
+장모종|long-haired|長毛
+하이브리드*|hybrid|ハイブリッド
+수소|hydrogen|水素
+자율주행*|self-driving,autonomous,robotic|自動運転,自律走行
+모기*|mosquito,mosquitoes|蚊
+바퀴벌레*|cockroach,roach,roaches|ゴキブリ
+쥐|rodent,mice,rats|ネズミ
+곰팡이*|mold,mildew|カビ
+층간소음*|noisy neighbors,upstairs noise,soundproofing|騒音,防音
+습기*|humidity,moisture|湿気
+쓰레기|trash,garbage,waste|ゴミ,ごみ
+분리수거|recycling|分別,リサイクル
+색맹|color blind,colorblind|色覚
+노안|reading glasses,presbyopia|老眼
+근시|myopia,nearsighted|近視
+난청|hearing loss,hard of hearing|難聴
+이명|tinnitus|耳鳴り
+치매예방|memory,brain health,dementia|認知症予防,脳トレ
+두뇌|brain|脳トレ,脳
+기억력|memory|記憶力
+집중력*|focus,concentration|集中力
+성장|growing kids,growth|成長
+키성장|growing kids,height|身長,成長
+체형교정*|posture|姿勢矯正,姿勢
+자세교정*|posture|姿勢矯正,姿勢
+재활*|rehabilitation,recovery|リハビリ
+출장용|business travel,business trip|出張
+서빙|serving,server|配膳
+안내|guide,reception|案内
+반려식물*|houseplants,plant care|観葉植物
+돌싱|divorced|バツイチ,再婚
+1인실|private room|個室
+개인실|private room|個室
+한강|Han River|漢江
+농촌*|rural,farm|農村,田舎
+시골|rural,countryside|田舎
+제주|Jeju|済州
+전통*|traditional|伝統
+퓨전|fusion|創作,フュージョン
+가격비교|price comparison,compare prices|価格比較
+후기|reviews|口コミ,レビュー
+리뷰*|reviews|口コミ,レビュー
+추적|tracking,tracker|追跡
+알림*|reminder,alerts,notifications|通知,リマインド
+기부*|donation,donate,charity|寄付
+나눔|giveaway,give away,free stuff|譲る,無料
+양도|transfer,resale|譲渡
+임대|rental,leasing|賃貸
+합승|ride-sharing,carpool|相乗り
+동행|companion,companions|同行
+매칭앱|matching|マッチング
+입양*|adoption,adopt|里親,譲渡
+유기견*|rescue dogs,shelter dogs,adoption|保護犬
+유기묘|rescue cats,shelter cats|保護猫
+보호소|shelter,rescue|保護施設,シェルター
+후유장해|permanent disability,disability|後遺障害
+유당불내증|lactose intolerance,lactose-free,lactose intolerant|乳糖不耐症
+환전|currency exchange|両替
+송금|money transfer,send money|送金
+환불|refund|返金
+보증|warranty,guarantee|保証
+보험료|premiums,insurance rates|保険料
+무이자|interest-free,0%|無利子,金利ゼロ
+소액*|small amounts,micro,small-dollar|少額,小額
+월정액*|monthly subscription,flat-rate|月額,定額,サブスク
+무제한*|unlimited|無制限,使い放題
+평생|lifetime|一生,永久
+단기*|short-term|短期
+장기|long-term|長期
+하루|daily,one-day|1日
+일회성|one-time|一回限り
+분기|quarterly|四半期
+주간|weekly|週間
+매일|daily,everyday|毎日
 `;
 
 export const GLOSSARY = new Map<string, Meaning>(

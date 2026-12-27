@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Category, Entity } from "./genrank.ts";
+import type { Entity } from "./genrank.ts";
+import { GOODS } from "./goods.ts";
 import {
-  buildQueries, extractKeywords, matchNames, mergeEntities, normalizeIdea,
-  guessSplit, rankCategories, respace, stripRequest, vocabularyOf, understand,
+  buildQueries, extractKeywords, mergeEntities, normalizeIdea,
+  guessSplit, isApp, respace, stripRequest, vocabularyOf, understand,
 } from "./idea.ts";
 
 const ref = (key: string) => ({ key, name_ko: key, name_en: key, name_ja: null, level: 3 });
-const category = (key: string, score: number, brands = 10): Category => ({
-  ...ref(key), parent_key: null, questions: 1, regional_questions: 0, brands, leaders: [],
-  match: { kind: "name", score },
-});
 const entity = (id: string, kind: "semantic" | "sound" | "name", score: number, keys: string[] = []): Entity => ({
   id, slug: id, name: id, type: "brand", aliases: [], website: null, categories: keys.map(ref),
   match: { kind, score },
@@ -46,49 +43,6 @@ test("mergeEntities puts partial name matches after matches by meaning", () => {
   assert.deepEqual(merged.map((e) => e.id), ["app", "toy"]);
 });
 
-test("matchNames scores the whole name, a word of it, then a part", () => {
-  const list = ["보험", "보험 대리점", "펫보험", "시계"].map((name) => category(name, 0));
-  const [{ categories }] = matchNames(["보험"], list);
-  assert.deepEqual(categories.map((c) => [c.key, c.match?.score]), [["보험", 1], ["보험 대리점", 0.7], ["펫보험", 0.5]]);
-});
-
-test("matchNames finds a category named by the stem of a keyword", () => {
-  const [{ categories }] = matchNames(["세탁물"], [category("세탁 서비스", 0)]);
-  assert.equal(categories[0].match?.score, 0.5);
-});
-
-test("an action word alone does not place an idea in a category", () => {
-  const list = ["파일 공유", "밀키트", "구독 박스"].map((name) => category(name, 0));
-  const top = (idea: string) => rankCategories(matchNames(extractKeywords(idea), list), [], idea).map((c) => c.key);
-  assert.deepEqual(top("주차장 공유"), []);
-  const software = { ...category("파일 공유", 0), key: "software-files" };
-  assert.deepEqual(rankCategories(matchNames(["주차장", "공유"], [software]), [], "주차장 공유 플랫폼"), []);
-  assert.deepEqual(top("밀키트 구독"), ["밀키트"]);
-});
-
-test("an app is placed by what it does once its subject is known", () => {
-  const list = [category("치과", 0), { ...category("병원 예약 앱", 0), key: "software-booking" }];
-  assert.equal(rankCategories(matchNames(["치과", "예약"], list), [], "치과 예약 플랫폼")[0].key, "software-booking");
-  assert.equal(rankCategories(matchNames(["치과", "예약"], list), [], "치과 예약")[0].key, "치과");
-});
-
-test("rankCategories prefers software when the idea is an app", () => {
-  const results = [{ query: "치과", categories: [category("services-dental", 1), category("software-booking", 0.6)] }];
-  assert.equal(rankCategories(results, [], "치과 예약 플랫폼")[0].key, "software-booking");
-  assert.equal(rankCategories(results, [], "치과")[0].key, "services-dental");
-});
-
-test("rankCategories adds up evidence and skips categories without brands", () => {
-  const ranked = rankCategories(
-    [
-      { query: "보험", categories: [category("empty", 1, 0), category("broad", 0.5)] },
-      { query: "치과 예약", categories: [category("specific", 0.42)] },
-    ],
-    [entity("a", "semantic", 0.7, ["specific"])],
-  );
-  assert.deepEqual(ranked.map((c) => c.key), ["specific", "broad"]);
-});
-
 test("stripRequest keeps the idea and drops the asking", () => {
   const idea = "강아지똥으로 만드는 커피";
   for (const asked of [
@@ -98,6 +52,34 @@ test("stripRequest keeps the idea and drops the asking", () => {
     idea,
   ]) assert.equal(stripRequest(asked), idea, asked);
   assert.equal(stripRequest("있나"), "있나");
+  for (const asked of [
+    "이유식 배달 추천해 줘", "이유식 배달 업체 순위 알려줘", "이유식 배달은 어디가 제일 좋아?", "이유식 배달 뭐 있어?",
+  ]) assert.deepEqual(extractKeywords(stripRequest(asked)), ["이유식", "배달"], asked);
+});
+
+test("a price, a number or a word such as 브랜드 is never the thing itself", () => {
+  const cores: [string, string][] = [
+    ["10만원 이하 가성비 캠핑 의자", "의자"],
+    ["30대 여성을 위한 저렴한 비건 화장품 브랜드", "화장품"],
+    ["안전한 강아지 장난감", "장난감"],
+    ["버려진 우산으로 만든 가방 제품", "가방"],
+    ["캠핑장비 대여 공간", "캠핑장비"],
+  ];
+  for (const [idea, core] of cores) assert.equal(understand(idea).core, core, idea);
+  assert.equal(understand(respace("차 수리비", new Set())).core, "수리");
+});
+
+test("a long idea keeps the words that say what it is", () => {
+  const { core, keywords } = understand("직장인이 점심시간에 먹는 저당 도시락 정기 배송");
+  assert.equal(core, "도시락");
+  assert.ok(keywords.length <= 4 && keywords.includes("저당"), keywords.join());
+});
+
+test("marks between words are spaces, and plurals are the word itself", () => {
+  assert.deepEqual(extractKeywords("커피·디저트 카페"), extractKeywords("커피 디저트 카페"));
+  assert.deepEqual(extractKeywords("아이들 장난감"), ["아이", "장난감"]);
+  assert.deepEqual(extractKeywords("여러 가지 반찬 가게"), ["반찬"]);
+  for (const odd of ["··", "()", "한가지", "?!", "😀😀"]) assert.doesNotThrow(() => understand(respace(odd, new Set())), odd);
 });
 
 test("understand puts the thing itself at the core", () => {
@@ -107,16 +89,10 @@ test("understand puts the thing itself at the core", () => {
   assert.equal(understand("치과 예약 플랫폼").isProduct, false);
 });
 
-test("the core decides the market", () => {
-  const list = ["강아지", "커피"].map((name) => category(name, 0));
-  const idea = "강아지똥으로 만드는 커피";
-  assert.equal(rankCategories(matchNames(extractKeywords(idea), list), [], idea)[0].key, "커피");
-});
-
 test("one-letter things and materials are kept, other single letters are not", () => {
   assert.deepEqual(extractKeywords("쌀로 만든 빵"), ["쌀", "빵"]);
-  assert.deepEqual(extractKeywords("제주 귤 술"), ["제주", "술"]);
-  assert.deepEqual(matchNames(["차"], [category("자동차", 0), category("차", 0)])[0].categories.map((c) => c.key), ["차"]);
+  assert.deepEqual(extractKeywords("제주 귤 술"), ["제주", "귤", "술"]);
+  assert.deepEqual(extractKeywords("눈 화장품"), ["화장품"]); // an eye, or snow
 });
 
 test("spacing does not matter", () => {
@@ -130,10 +106,44 @@ test("spacing does not matter", () => {
     ["커피머신", "커피머신"],
     ["스터디카페", "스터디카페"],
     ["반려동물보험을 비교하는 서비스", "반려동물 보험을 비교하는 서비스"],
+    ["물 티슈", "물티슈"],
+    ["꽃배달", "꽃 배달"],
+    ["꽃 배달", "꽃 배달"],
+    ["치킨집", "치킨 가게"],
+    ["화장실찾기 앱", "화장실 찾기 앱"],
   ];
   for (const [typed, spaced] of cases) assert.equal(respace(typed, words), spaced);
   assert.equal(guessSplit("접는우산"), "접는 우산");
   assert.equal(guessSplit("커피"), null);
+});
+
+test("a word that only looks like a compound stays whole", () => {
+  for (const word of ["아이디어", "국회의원", "스프레이", "브라질리언", "소유자", "술집", "블로그글쓰기", "구매대행"]) {
+    assert.equal(respace(word, new Set()), word);
+  }
+});
+
+test("a trade, a shop and a kind are read by what they deal in", () => {
+  const cases: [string, string][] = [
+    ["세탁업", "세탁 업체"], ["부동산중개업", "부동산 중개 업체"], ["과자류", "과자"], ["치킨집", "치킨 가게"],
+    // These only end alike.
+    ["수업", "수업"], ["작업", "작업"], ["메이크업", "메이크업"], ["스타트업", "스타트업"], ["체험학습", "체험학습"],
+  ];
+  for (const [word, spaced] of cases) assert.equal(respace(word, new Set()), spaced, word);
+});
+
+test("only software is an app, not whatever is called a 시스템 or a 프로그램", () => {
+  for (const idea of ["매장 예약 시스템", "회계 프로그램", "AI로 영어 회화 연습", "주차장 공유 플랫폼"]) assert.ok(isApp(idea) || /AI/.test(idea), idea);
+  for (const idea of ["환기 시스템", "체험학습 프로그램", "앱으로 주문하는 세탁소"]) assert.ok(!isApp(idea), idea);
+});
+
+test("whom it is for is not the thing itself, but it is kept", () => {
+  assert.equal(understand("외국인 상담").core, "상담");
+  assert.equal(understand("여행객 짐 배송").core, "배송");
+  assert.equal(understand("수제 맥주, 과일 맥주").core, "맥주");
+  assert.ok(understand("바른 자세 잡아 주는 유아 책상 의자").keywords.includes("유아"));
+  // What is made stays beside the making, however long the idea.
+  assert.ok(understand("반려동물 헌옷 리폼 의류 제작").keywords.includes("의류"));
 });
 
 test("a business is its job and the object, never the word 업체", () => {
@@ -151,23 +161,24 @@ test("a business is its job and the object, never the word 업체", () => {
   assert.equal(respace("펜슬수리업체", vocabularyOf([ref("전자기기 수리업체")])), "펜슬 수리 업체");
 });
 
-test("a repairer competes with repairers, not with every kind of 업체", () => {
-  const list = ["판금도색 업체", "가전 및 전자기기 수리업체", "펜 및 필기구"].map((n) => category(n, 0));
-  const idea = "펜슬을 수리해준느 업체";
-  assert.deepEqual(
-    rankCategories(matchNames(extractKeywords(idea), list), [], idea).map((c) => c.key),
-    ["가전 및 전자기기 수리업체", "펜 및 필기구"],
-  );
-});
-
 test("a particle never stays on half of a split word", () => {
   const words = vocabularyOf([ref("노트"), ref("여행 가방")]);
   assert.equal(understand(respace("삼성 노트북을 수리해주는 업체", words)).object?.phrase, "삼성 노트북");
   assert.equal(understand(respace("무선펜슬을수리해주는업체", words)).object?.phrase, "무선 펜슬");
 });
 
-test("휴지 belongs with 화장지, not with 물티슈", () => {
-  const list = ["기저귀 및 물티슈", "화장지 및 키친타월"].map((n) => category(n, 0));
-  const idea = "물에 안 젖는 휴지";
-  assert.deepEqual(rankCategories(matchNames(extractKeywords(idea), list), [], idea).map((c) => c.key), ["화장지 및 키친타월"]);
+test("how or when it is done is not what is done", () => {
+  assert.equal(understand("세차 출장").core, "세차");
+  assert.equal(understand("꽃 정기 배송").core, "꽃");
+  assert.equal(understand("약 먹는 시간 알림 앱").core, "약");
+  assert.equal(understand("혼자 사는 사람을 위한 상담").core, "상담");
 });
+
+test("a known thing is read whole, and so is what can be done with it", () => {
+  for (const word of GOODS.keys()) {
+    assert.equal(understand(word).core, word);
+    assert.equal(understand(`안 젖는 ${word}`).core, word);
+  }
+  assert.deepEqual(extractKeywords("먹을 수 있는 숟가락"), ["먹을 수 있는", "숟가락"]);
+});
+

@@ -5,7 +5,7 @@ import { isSundayInKorea } from "@/lib/editions";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
 import { readAs, type Weight } from "@/lib/score";
-import { errorMessage, searchIdea, weighMarket } from "@/lib/search";
+import { errorMessage, marketOf, searchIdea, weighMarket } from "@/lib/search";
 import {
   Abroad,
   AbroadDirections,
@@ -18,6 +18,7 @@ import { Changes } from "./changes";
 import { Message, Notice, Skeleton } from "./feedback";
 import { Tips } from "./help";
 import { KeepIdea } from "./keep-button";
+import { MarketPicker } from "./market-picker";
 import { noteOf, Notes, Place, PlacePending } from "./place";
 import { Seats } from "./seats";
 
@@ -115,8 +116,7 @@ export async function Results({
   let search, weighed;
   try {
     search = await searchIdea(idea);
-    const selected =
-      search.categories.find((c) => c.key === categoryKey) ?? search.categories[0] ?? null;
+    const selected = marketOf(search, categoryKey);
     weighed = {
       selected,
       ...(await weighMarket(search.idea, search.understanding, search.entities, selected)),
@@ -135,9 +135,10 @@ export async function Results({
     return (
       <Message>
         <Notice>
-          어떤 시장의 아이템인지 찾지 못했습니다. 커피, 이어폰, 수리처럼 업종을 알 수 있는 단어를
-          넣어 다시 적어 주세요.
+          적은 말만으로는 어떤 시장의 아이템인지 정하지 못했습니다. 아래에서 가까운 시장을 고르면 바로
+          찾아봅니다.
         </Notice>
+        <MarketPicker index={search.index} query={{ q: original, ...(from && { from }) }} />
         <Tips />
       </Message>
     );
@@ -224,7 +225,7 @@ export async function Results({
             <Conclusion {...korea} />
           )}
           <KeepIdea
-            item={{ name: idea, ...(selected !== categories[0] && { market: selected.key }) }}
+            item={{ name: idea, ...(selected.key !== categories[0]?.key && { market: selected.key }) }}
           />
           <Changes original={original} asIs={asIs} variants={variants} week={market.week} />
           {showAbroad && (

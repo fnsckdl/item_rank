@@ -5,7 +5,7 @@
 const NOT_A_NEGATIVE = "마|내|전|심|정|경|주|과|부|티|동|양|성|산|착|락|녕";
 const NEGATIVE = new RegExp(
   "(?:(?<![가-힣])([가-힣]{1,6})\\s+)?" +
-    `(?<![가-힣])(?:안(?:\\s|(?!${NOT_A_NEGATIVE}))([가-힣]{1,5}(?:는|운|은|픈|한|쁜|린))|([가-힣]{1,5})지\\s?않(?:는|은))(?=\\s)` +
+    `(?<![가-힣])(?:안(?:\\s|(?!${NOT_A_NEGATIVE}))([가-힣]{1,5}(?:는|운|은|픈|한|쁜|린)|단|짠)|([가-힣]{1,5})지\\s?않(?:는|은))(?=\\s)` +
     "|(?<![가-힣])([가-힣]{2,6}?)(?:이|가)?\\s?(없는|없고|적은|적고)(?=\\s)",
   "g",
 );
@@ -26,7 +26,35 @@ const CONCEPTS: [RegExp, Concept][] = [
   [/구겨|구김/, { same: /링클\s*프리|구김\s*(없|방지|적)/, opposite: /(잘|쉽게)\s*구겨/ }],
   [/맵|매운/, { same: /순한\s*맛|맵지\s*않/, opposite: /매운|매콤|매워/ }],
   [/냄새/, { same: /무취|방취|탈취|냄새\s*제거/ }],
-  [/소음|시끄/, { same: /무소음|저소음|조용/ }],
+  [/소음|시끄|소리/, { same: /무소음|저소음|정숙|조용/ }],
+  [/(땀|습기).*차/, { same: /통풍|통기성|흡습|속건|땀\s*배출/ }],
+  [/때.*타/, { same: /방오|오염\s*(방지|에\s*강)/ }],
+  [/(햇빛|햇볕|피부).*타/, { same: /(자외선|UV)\s*차단/ }],
+  [/불.*타/, { same: /난연|방염|불연/ }],
+  [/빛.*들어/, { same: /암막|차광|빛\s*차단/ }],
+  [/벌레/, { same: /방충|해충\s*방지/ }],
+  [/세균/, { same: /항균/ }],
+  [/곰팡이/, { same: /항균|방곰팡이|곰팡이\s*(방지|억제)/ }],
+  [/서리/, { same: /안티\s*포그|김\s*서림\s*(방지|없)/ }],
+  [/녹스/, { same: /스테인리스|스텐|내식성|부식\s*방지/ }],
+  [/(눌러|눌어|들러)붙/, { same: /논스틱|코팅/ }],
+  [/흘러내리|벗겨지/, { same: /논슬립|밀착|고정력/ }],
+  [/(?<!흘러)(새는|새지|쏟|흘리)/, { same: /밀폐|누수\s*방지|누출\s*방지/ }],
+  [/엉키|꼬이/, { same: /(엉킴|꼬임)\s*방지/ }],
+  [/번지|지워지|묻/, { same: /워터프루프|롱래스팅|지속력|픽싱/ }],
+  [/넘어지|쓰러지/, { same: /(넘어짐|전도)\s*방지/ }],
+  [/흔들리/, { same: /흔들림\s*(없|방지|보정)/ }],
+  [/막히/, { same: /막힘\s*(없|방지)/ }],
+  [/식지|식는|춥|추운/, { same: /보온|방한/ }],
+  [/덥|더운/, { same: /통기성|냉감|시원/ }],
+  [/무거|무겁/, { same: /경량|가벼[운워]/ }],
+  [/따가|아프|아픈|자극/, { same: /저자극|순한|무통/ }],
+  [/건조하|당기|땅기/, { same: /보습|촉촉/ }],
+  [/비치/, { same: /비침\s*(없|방지)/ }],
+  [/살.*찌/, { same: /저칼로리|다이어트/ }],
+  [/취하/, { same: /무알코올|무알콜|논알코올|논알콜/ }],
+  [/ 단$|달지/, { same: /저당|무가당|무설탕|덜\s*단|안\s*단/ }],
+  [/ 짠$|짜지/, { same: /저염|저나트륨|덜\s*짠|안\s*짠/ }],
 ];
 
 export interface Negation {
@@ -40,6 +68,7 @@ const shift = (syllable: string, by: number) => String.fromCharCode(syllable.cha
 function baseOf(modifier: string): string {
   const stem = modifier.slice(0, -1);
   const last = modifier.at(-1)!;
+  if (modifier === "단") return "달";
   if (last === "는" || last === "은") return stem;
   if (last === "운") return stem.slice(0, -1) + shift(stem.at(-1)!, 17);
   return stem + shift(last, -4);
@@ -60,7 +89,7 @@ export function negationOf(phrase: string): Negation | null {
   if (missing || direct || formal) {
     const subject = (missing ?? direct ?? formal)![1]?.replace(/(?<=.)(에|이|가|은|는|도)$/, "");
     const base = direct ? baseOf(direct[2]) : (formal?.[2] ?? "");
-    const spoken = direct ? direct[2].slice(0, -1) : base;
+    const spoken = (direct && direct[2].slice(0, -1)) || base;
     const short = spoken.length > 1 ? spoken.slice(0, -1) : spoken;
     const denied = base ? `안\\s?(?:${short}${short.length === 1 ? `|${base}` : ""})|${base}지\\s?(?:도\\s?|는\\s?)?않` : "";
     const concept = CONCEPTS.find(([re]) => re.test(phrase))?.[1];
@@ -109,8 +138,8 @@ export function takeNegatives(idea: string): { rest: string; phrases: Map<string
     }
     const base = modifier ? baseOf(modifier) : formal;
     const core = modifier ? `안 ${modifier}` : `${formal}지 않는`;
-    // 물에 and 냄새 belong to the phrase; 대나무 in 대나무 안 젖는 휴지 is its own feature.
-    const joins = before && (/(에|이|가)$/.test(before) || LIGHT.test(base));
+    // 물에, 냄새 and 털 belong to the phrase; 대나무 in 대나무 안 젖는 휴지 is its own feature.
+    const joins = before && (before.length === 1 || /(에|이|가)$/.test(before) || LIGHT.test(base));
     phrases.set(token, joins ? `${before} ${core}` : core);
     return joins || !before ? token : `${before} ${token}`;
   });

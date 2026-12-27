@@ -25,25 +25,27 @@ import {
   getRankings,
   searchCategories,
   searchEntities,
+  type Category,
   type CategoryRef,
   type Entity,
 } from "./genrank";
+import { GOODS } from "./goods";
 import {
   MAX_IDEA,
-  SOFTWARE,
   buildQueries,
   guessSplit,
-  isMarketOf,
-  matchNames,
+  isApp,
   mergeEntities,
-  rankCategories,
   respace,
   understand,
   vocabularyOf,
+  without,
   type Understanding,
 } from "./idea";
+import { isMarketOf, matchList, matchNames, namesOf, rankCategories } from "./market";
 import { askedAsIs, variantsOf } from "./variants";
 import { describeAll, scoreBrands, splitBrands, weigh, weighByMarket } from "./score";
+import { isKoreanOnly, telling } from "./telling";
 import { latestChanges, percent, type Weekly } from "./weekly";
 
 export async function searchIdea(typed: string) {
@@ -65,18 +67,18 @@ export async function searchIdea(typed: string) {
     const understanding = understand(idea);
     const { keywords, core } = understanding;
     const { phrase, specific } = buildQueries(idea, understanding);
-    // A market named after the thing itself (커피, 세탁 서비스) needs no search.
+    // A market we have listed, or one named after the thing itself (커피), needs no search.
+    const listed = matchList(idea, understanding, index);
+    const sure = listed.some((m) => (m.listed ?? 0) >= 1);
     const named =
-      core !== null &&
-      !SOFTWARE.test(idea) &&
-      index.some((c) => c.brands > 0 && isMarketOf(c, core));
+      sure || (core !== null && !isApp(idea) && index.some((c) => c.brands > 0 && isMarketOf(c, core)));
     const [byMeaning, bySpecific] = await Promise.all([
       attempt(searchEntities("ko", idea)),
       named ? null : attempt(searchCategories("ko", specific)),
     ]);
 
     let entities = mergeEntities([byMeaning?.entities ?? []]);
-    const matches = matchNames(keywords, index);
+    const matches: Parameters<typeof rankCategories>[0] = [...matchNames(keywords, index), ...listed];
     if (bySpecific) matches.push({ query: specific, categories: bySpecific.categories });
     let categories = rankCategories(matches, entities, idea);
 
@@ -87,7 +89,7 @@ export async function searchIdea(typed: string) {
         : null,
       (categories.length === 0 ||
         // 영어회화 앱 should not end up among language schools.
-        (SOFTWARE.test(idea) && !categories.some((c) => c.key.startsWith("software-")))) &&
+        (!sure && isApp(idea) && !categories.some((c) => c.key.startsWith("software-")))) &&
       core &&
       core.length >= 2 &&
       core !== specific
@@ -109,14 +111,36 @@ export async function searchIdea(typed: string) {
   }
   const empty = found.categories.length === 0 && found.entities.length === 0;
   if (empty && failures.length > 0) throw failures[0];
-  return { ...found, failure: failures[0] };
+  return { ...found, understanding: telling(found.understanding), index, failure: failures[0] };
 }
 
-/** The features no question mentions; 무선 펜슬 goes missing whole when nobody asks about 펜슬. */
-function unasked({ features, object }: Understanding, questions: string[]): string[] {
-  const missing = features.filter((f) => !questions.some((q) => says(q, f)));
+/** The market picked by hand, which may be one the words did not lead to, or else the likeliest. */
+export function marketOf({ categories, index }: { categories: CategoryRef[]; index: Category[] }, key?: string) {
+  const picked = key && (categories.find((c) => c.key === key) ?? index.find((c) => c.key === key && c.brands > 0));
+  return picked || categories[0] || null;
+}
+
+/** The words no question mentions; 무선 펜슬 goes missing whole when nobody asks about 펜슬. */
+function unasked(understanding: Understanding, category: CategoryRef, questions: string[]): string[] {
+  const { core, features, object, isJob, isProduct } = understanding;
+  // In the coffee market every question is about coffee; in the tableware one, few are about 빨대.
+  const thing = core && isProduct && !isJob && !isMarketOf(category, core) ? [core] : [];
+  const missing = [...features, ...thing].filter((f) => !questions.some((q) => says(q, f)));
   if (!object || !missing.includes(object.head)) return missing;
   return [object.phrase, ...missing.filter((f) => !object.words.includes(f))];
+}
+
+/**
+ * Which questions may suggest a direction. A market can hold many things: what is asked of
+ * 장갑 among 패션 잡화 is no idea for a 우산. Null when any question of the market will do.
+ */
+function aboutThing({ core, isJob, isProduct }: Understanding, category: CategoryRef, questions: string[]) {
+  if (!core || isJob || !isProduct) return null;
+  // 카페 및 베이커리 is the market of 빵, but half of it is about 커피.
+  const several = /\s및\s|,/.test(category.name_ko);
+  if (isMarketOf(category, core) && !(several && GOODS.has(core))) return null;
+  const about = (text: string) => namesOf(core).some((name) => says(text, name));
+  return GOODS.has(core) || !questions.some(about) ? about : null;
 }
 
 /** Weighs every brand GenRank knows in a market against the idea. */
@@ -150,13 +174,14 @@ export async function weighMarket(
     weights,
   );
   const asIs = askedAsIs(idea, understanding, ordered, interest);
+  const about = aboutThing(understanding, category, questions.map((q) => q.text));
   return {
     ...splitBrands(brands, understanding),
     weights,
     /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
-    missing: unasked(understanding, questions.map((q) => q.text)),
+    missing: unasked(understanding, category, questions.map((q) => q.text)),
     asIs,
-    variants: variantsOf(idea, understanding, ordered, interest),
+    variants: variantsOf(idea, understanding, about ? ordered.filter((r) => about(r.question.text)) : ordered, interest),
     latest: latestChanges({ brands, understanding, results: ordered, ranking, asked: asIs?.slug }),
     market: {
       total: ranking.total,
@@ -171,9 +196,10 @@ const TAKEN = { exists: 1, similar: 0.5, none: 0 };
 
 /** Where a kept idea stands, and what the latest week changed for it. Null without a market. */
 export async function weekOf(typed: string, categoryKey?: string): Promise<Weekly | null> {
-  const { idea, understanding, entities, categories, failure } = await searchIdea(typed);
+  const search = await searchIdea(typed);
+  const { idea, understanding, entities, failure } = search;
   if (failure) throw failure;
-  const category = categories.find((c) => c.key === categoryKey) ?? categories[0] ?? null;
+  const category = marketOf(search, categoryKey);
   const { verdict, asIs, latest } = await weighMarket(idea, understanding, entities, category);
   if (!category || !latest) return null;
   const lead = asIs?.lead;
@@ -196,7 +222,7 @@ const QUESTIONS_ABROAD = 3;
  */
 export const weighAbroad = cache(async (
   idea: string,
-  understanding: Understanding,
+  said: Understanding,
   category: CategoryRef,
   language: AbroadLanguage,
 ) => {
@@ -208,9 +234,12 @@ export const weighAbroad = cache(async (
     getQuestions(language, category.key),
     getQuestions("ko", category.key),
   ]);
+  const understanding = without(said, isKoreanOnly);
   const markets = marketWords(categories);
   const mark = marker(understanding.keywords, language, markets);
   const marked = questions.map((q) => ({ ...q, text: mark(q.text) }));
+  const about = aboutThing(understanding, category, marked.map((q) => q.text));
+  const suggesting = about ? questions.filter((_, i) => about(marked[i].text)) : questions;
   const slugs = pickQuestions(idea, marked, QUESTIONS_ABROAD).picked.map((p) => p.slug);
   const { results } = slugs.length
     ? await getQuestionResults(language, slugs)
@@ -230,8 +259,10 @@ export const weighAbroad = cache(async (
   return {
     ...splitBrands(brands, understanding),
     unknown: untranslated(understanding, category, language, markets),
-    missing: unasked(understanding, marked.map((q) => q.text)),
-    directions: directionsAbroad(idea, understanding, questions, korean.questions, language),
+    /** Korean places and prices, left out here. */
+    korean: said.keywords.filter((w) => !understanding.keywords.includes(w)),
+    missing: unasked(understanding, category, marked.map((q) => q.text)),
+    directions: directionsAbroad(idea, understanding, suggesting, korean.questions, language),
     week: ranking.week_start,
   };
 });

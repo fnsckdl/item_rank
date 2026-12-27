@@ -24,6 +24,8 @@ interface PlaceFinding {
   rivals: ScoredBrand[];
   /** Words nobody has translated, so they could not be looked for. */
   unknown: string[];
+  /** Korean places and prices, which were not looked for abroad. */
+  korean?: string[];
   /** Words no question of the market asks about. */
   missing: string[];
   week: string;
@@ -32,13 +34,13 @@ interface PlaceFinding {
 const quoted = (words: string[]) => words.map((w) => `‘${w}’`).join(", ");
 
 /** What to know about how a place was looked at. */
-export function noteOf({ unknown, missing }: Pick<PlaceFinding, "unknown" | "missing">): string | null {
-  const words = unknown.length > 0 ? unknown : missing;
-  if (words.length === 0) return null;
+export function noteOf({ unknown, korean = [], missing }: Pick<PlaceFinding, "unknown" | "korean" | "missing">): string | null {
+  const words = [unknown, korean, missing].find((list) => list.length > 0);
+  if (!words) return null;
   const them = `${quoted(words)}${particle(words.at(-1)!, "을", "를")}`;
-  return unknown.length > 0
-    ? `${them} 번역하지 못해 빼고 찾았습니다.`
-    : `${them} 묻는 질문이 없어, 답변에 언급된 것만 확인했습니다.`;
+  if (words === unknown) return `${them} 번역하지 못해 빼고 찾았습니다.`;
+  if (words === korean) return `한국에만 맞는 ${them} 빼고 찾았습니다.`;
+  return `${them} 묻는 질문이 없어, 답변에 언급된 것만 확인했습니다.`;
 }
 
 /** Each note once, with all the places it is true of. */

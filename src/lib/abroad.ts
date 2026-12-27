@@ -1,62 +1,40 @@
 import { says } from "./analysis.ts";
 import { GLOSSARY } from "./glossary.ts";
-import { isMarketOf, type Understanding } from "./idea.ts";
-import { negationOf } from "./negation.ts";
+import { APPS, GOODS } from "./goods.ts";
+import type { Understanding } from "./idea.ts";
+import { isMarketOf } from "./market.ts";
+import { MEANINGS } from "./meanings.ts";
+import { countAbroad, describeAbroad, type AbroadLanguage, type Terms } from "./phrases.ts";
 import type { CategoryRef, Question } from "./genrank";
 import type { Described } from "./score";
 
-export type AbroadLanguage = "en" | "ja";
-
-type Terms = Record<AbroadLanguage, string[]>;
+export type { AbroadLanguage };
 
 const LATIN = /^[A-Za-z0-9+.-]+$/;
 
-// What a thing is like, in whatever ending: 빨리 마르는, 잘 마르고.
-const TRAITS: [RegExp, Terms][] = [
-  [/순한|순하/, { en: ["gentle", "sensitive", "hypoallergenic", "mild"], ja: ["低刺激", "敏感肌", "肌にやさしい"] }],
-  [/마르/, { en: ["quick-dry", "quick-drying", "fast-drying"], ja: ["速乾", "乾きやすい"] }],
-  [/편한|편안/, { en: ["comfortable", "comfort"], ja: ["快適", "楽"] }],
-  [/도톰|두꺼|두툼/, { en: ["thick", "thickest"], ja: ["厚手", "厚い"] }],
-  [/얇/, { en: ["thin", "slim"], ja: ["薄型", "薄い"] }],
-  [/부드러/, { en: ["soft", "softest"], ja: ["柔らか", "やわらか"] }],
-  [/따뜻/, { en: ["warm", "warmest"], ja: ["暖か", "あったか"] }],
-  [/빠른|빨리|신속/, { en: ["fast", "quick"], ja: ["速い", "早い", "スピード"] }],
-  [/시원/, { en: ["cooling", "breathable"], ja: ["涼しい", "ひんやり"] }],
-  [/가벼/, { en: ["lightweight", "lightest"], ja: ["軽い", "軽量"] }],
-  [/튼튼/, { en: ["durable", "sturdy"], ja: ["丈夫", "耐久"] }],
-  [/조용/, { en: ["quiet", "silent"], ja: ["静か", "静音"] }],
-  [/매운|매콤/, { en: ["spicy"], ja: ["辛い", "激辛"] }],
-  [/달콤|단맛/, { en: ["sweet"], ja: ["甘い"] }],
-  [/오래 가/, { en: ["long-lasting"], ja: ["長持ち"] }],
-  [/먹을 수 있/, { en: ["edible"], ja: ["食べられる"] }],
-  [/날아|나는 /, { en: ["flying"], ja: ["空飛ぶ"] }],
-];
-
-const NEGATIVES: [RegExp, Terms][] = [
-  [/젖/, { en: ["waterproof", "water-resistant", "water resistant"], ja: ["防水", "撥水", "濡れない", "水に強い"] }],
-  [/찢/, { en: ["tear-resistant", "rip-resistant", "won't tear"], ja: ["破れにくい", "破れない"] }],
-  [/깨지/, { en: ["shatterproof", "unbreakable", "shatter-resistant"], ja: ["割れない", "割れにくい"] }],
-  [/미끄/, { en: ["non-slip", "slip-resistant", "anti-slip"], ja: ["滑り止め", "滑りにくい"] }],
-  [/구겨/, { en: ["wrinkle-free", "wrinkle-resistant"], ja: ["シワになりにくい", "ノーアイロン"] }],
-  [/맵|매운/, { en: ["mild", "not spicy"], ja: ["辛くない", "甘口"] }],
-  [/냄새/, { en: ["odorless", "odor-free", "odor control"], ja: ["無臭", "防臭", "消臭"] }],
-  [/소음|시끄/, { en: ["quiet", "silent", "noiseless"], ja: ["静音", "静か"] }],
-  [/빠지|날리/, { en: ["non-shedding", "low-shedding", "lint-free"], ja: ["抜け毛が少ない", "抜けにくい"] }],
-  [/따가/, { en: ["gentle", "non-irritating", "softest"], ja: ["痛くなりにくい", "柔らか"] }],
-  [/먼지/, { en: ["lint-free", "dust-free", "low-lint"], ja: ["紙粉が少ない", "ホコリが出にくい"] }],
-];
+/** What our own lists call a word: as a feature, as a thing, or as what an app is for. */
+function listed(word: string, language: AbroadLanguage): string[] | null {
+  const said = [GLOSSARY.get(word), GOODS.get(word)].flatMap((m) => m?.[language] ?? []);
+  return said.length > 0 ? [...new Set(said)] : ((APPS.get(word) ?? MEANINGS.get(word))?.[language] ?? null);
+}
 
 /** 무선청소기 is 무선 and 청소기: "cordless vacuum", "コードレス掃除機". */
 function compound(word: string, language: AbroadLanguage): string[] | null {
-  for (let at = 2; at <= word.length - 2; at++) {
-    const first = GLOSSARY.get(word.slice(0, at))?.[language];
-    const second = GLOSSARY.get(word.slice(at))?.[language];
+  for (let at = 2; at <= word.length - 1; at++) {
+    const first = listed(word.slice(0, at), language);
+    const second = listed(word.slice(at), language);
     if (first && second) {
       const space = language === "en" ? " " : "";
       return first.flatMap((a) => second.map((b) => a + space + b));
     }
   }
   return null;
+}
+
+/** 캘린더형, 유아용, 굿즈화 and 1습관 say the word they are made of. */
+function kindOf(word: string, language: AbroadLanguage): string[] | null {
+  const [, plain] = word.match(/^\d*([가-힣]{2,}?)[형용식별화풍류]?$/) ?? [];
+  return plain && plain !== word ? listed(plain, language) : null;
 }
 
 /**
@@ -82,22 +60,70 @@ export function translate(
   language: AbroadLanguage,
   markets?: Map<string, Terms>,
 ): string[] | null {
-  const described = (negationOf(word) ? NEGATIVES : TRAITS).find(([re]) => re.test(word));
   return (
-    GLOSSARY.get(word)?.[language] ??
+    listed(word, language) ??
     markets?.get(word)?.[language] ??
-    described?.[1][language] ??
-    (LATIN.test(word) ? [word] : compound(word, language))
+    describeAbroad(word, language, (noun) => translate(noun, language, markets)) ??
+    countAbroad(word, language) ??
+    (LATIN.test(word) ? [word] : (compound(word, language) ?? kindOf(word, language)))
   );
 }
 
+// Things of their own that contain the name of another: a sweet potato is no potato, and
+// a カフェ is not meant by カフェイン.
+const OTHERS = [
+  "sweet potato", "ice cream", "peanut butter", "hot dog", "corn dog", "cat eye", "root beer", "ginger ale", "pepper spray",
+  "bed bug", "car seat", "running cost", "apple watch", "apple pay", "apple music", "apple store", "apple tv", "apple podcasts",
+  ..."アイスクリーム アイスコーヒー アイスカフェオレ アイスランド アウトドア アテント アドレス イヤリング インドア ウイスキー エビデンス オープンソース オンラインクリニック"
+    .split(" "),
+  // Meant for the word before the < alone: a ノートパソコン is a パソコン, but no ノート.
+  ..."ノート<ノートパソコン ノート<ノートPC デスク<デスクトップ デスク<ヘルプデスク ビーチ<ベビーチェア 教師<家庭教師 ランニングコスト".split(" "),
+  ..."国語<韓国語 国語<外国語 国語<中国語 評価<高評価 体験<無料体験 体験<体験談 資産<暗号資産 クラス<トップクラス ローン<ドローン ライブ<ドライブ".split(" "),
+  ..."カーペット ガイダンス カウンセリング カウントダウン カフェイン カフェオレ カフェラテ キッチンタオル キッチンペーパータオル キャンセリング ケータリング ゴールド"
+    .split(" "),
+  ..."サイクリング サングラス シーリング ショーケース スイートポテト スイカ スーツケース スタイリッシュ スタイル ストレージ スポット ダウンタウン ダウンロード ダンボール"
+    .split(" "),
+  ..."データベース ティーバッグ テキスタイル トイレットティシュー トイレットペーパー トイレットロール ドライブ トラベル ドラム式 トランプ ドリップ ドリップバッグ トリップ"
+    .split(" "),
+  ..."トレーニング トレード ドローン ネスカフェ パートナー ハイボール ハイライト ハムスター バラエティ バランス ファンタジー ファンデーション フェアトレード フォーマット"
+    .split(" "),
+  ..."フライト プラットフォーム プリンター プリント ペーパータオル ベストセラー ベストバイ ペットボトル ボーナス ホットドッグ マイナス マイベスト マッチング マットレス"
+    .split(" "),
+  ..."メカニズム メモリ モデリング モニタリング ユースケース ユニット ライトノベル ライブラリ リソース 自動車 大人気 整形外科 株式会社 製作所 士法人 楽天市場"
+    .split(" "),
+];
+
+const finders = new Map<string, (text: string) => boolean>();
+
+/** Finds a term as a word of its own in any spelling: hair dryers, hairdryer, hair-dryer. */
+function finderOf(term: string): (text: string) => boolean {
+  const others = OTHERS.flatMap((other) => {
+    const [only, longer] = other.includes("<") ? other.split("<") : [term.toLowerCase(), other];
+    return only === term.toLowerCase() && longer.includes(only) && longer !== only ? [longer] : [];
+  });
+  const other = others.length > 0 ? new RegExp(others.join("|"), "gi") : null;
+  const without = (text: string) => (other ? text.replace(other, " ") : text);
+  if (!/^[\x20-\x7e]+$/.test(term)) {
+    // One kanji or two katakana begin and end too many words: 金 in 料金, パン in パンツ.
+    const alone = /^[一-龥]$/.test(term) ? "一-龥々" : /^[ァ-ヶー]{1,2}$/.test(term) || term === "リング" ? "ァ-ヶー" : null;
+    const word = alone && new RegExp(`(?<![${alone}])${term}(?![${alone}])`);
+    return (text) => text.includes(term) && (word ? word.test(without(text)) : without(text).includes(term));
+  }
+  const spelled = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\?[ -]/g, "[\\s-]?");
+  const plural = /[^aeiou]y$/i.test(term)
+    ? `${spelled.slice(0, -1)}(?:y|ies)` // batteries
+    : /(li|ni|wi|lea|oa|el|al)fe?$/i.test(term)
+      ? `${spelled.replace(/fe?$/i, "")}(?:fe?s?|ves)` // knives, shelves
+      : `${spelled}(?:${/(s|x|z|ch|sh|o)$/i.test(term) ? "es|" : ""}s)?`; // office suites are no suits
+  const word = new RegExp(`(?<![A-Za-z0-9])${plural}(?![A-Za-z0-9])`, "i");
+  // WIRED is also a magazine, quoted in many earphone answers.
+  return (text) => word.test(without(text).replace(/\bWIRED\b/g, ""));
+}
+
 function mentions(text: string, term: string): boolean {
-  if (!/^[\x20-\x7e]+$/.test(term)) return text.includes(term);
-  // Whole words with their plural, so "pen" is not found in "open".
-  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<![A-Za-z0-9])${escaped}(?:e?s)?(?![A-Za-z0-9])`, "i").test(
-    text.replace(/\bWIRED\b/g, ""), // the magazine, quoted in many earphone answers
-  );
+  let find = finders.get(term);
+  if (!find) finders.set(term, (find = finderOf(term)));
+  return find(text);
 }
 
 const SENTENCES = /(?<=[.!?])\s+|(?<=[。！？])\s*/;
@@ -166,7 +192,10 @@ export interface Direction {
 }
 
 // Too common in English questions to point at the word they translate.
-const VAGUE = new Set(["used", "care", "collection", "beans", "natural", "small-batch", "custom"]);
+const VAGUE = new Set([
+  "used", "care", "collection", "beans", "natural", "small-batch", "custom", "specialty", "wide", "group", "trial", "steam",
+  "recovery", "energy", "グループ", "ワイド",
+]);
 // 커피 구독, not 구독 커피.
 const AFTER = new Set(["구독", "배달", "렌탈", "경매", "공동구매", "투어", "키트", "수거"]);
 
@@ -197,7 +226,11 @@ export function directionsAbroad(
     (w) => keywords.some((k) => k.includes(w)) || korean.some((q) => says(q.text, w)),
   );
   const covered = new Set(known.flatMap(meaning));
-  const directions = [...GLOSSARY].filter(([, m]) => m.direction);
+  // A sleeping bag is no new direction for 침낭: its own name already says "sleeping".
+  const own = keywords.flatMap((k) => translate(k, language) ?? []);
+  const directions = [...GLOSSARY].filter(
+    ([, m]) => m.direction && !m[language].some((term) => own.some((name) => mentions(name, term))),
+  );
   const found: Direction[] = [];
   for (const { text, slug, status } of foreign) {
     if (status !== "active") continue;

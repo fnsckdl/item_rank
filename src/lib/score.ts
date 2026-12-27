@@ -1,7 +1,8 @@
 import { describeBrand, says, shorten } from "./analysis.ts";
 import type { CategoryRef, Entity, QuestionResult, Ranking } from "./genrank";
-import { compact, isMarketOf, twistsOf, type Understanding } from "./idea.ts";
 import { phraseOf } from "./grammar.ts";
+import { compact, twistsOf, type Understanding } from "./idea.ts";
+import { isMarketOf } from "./market.ts";
 import { negationOf, reverses } from "./negation.ts";
 
 export interface Weight {

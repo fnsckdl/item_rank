@@ -76,3 +76,26 @@ test("the magazine WIRED is not a wired earphone, and a quote is about its own b
   assert.equal(describeBrand(answer, "Sony WF-1000XM6", ["Apple AirPods Pro 3"]), "");
   assert.equal(describeBrand("Best Buy: long waits for drop\\-offs in the store.", "Best Buy", []), "Best Buy: long waits for drop-offs in the store.");
 });
+
+test("a Japanese word inside another one is not that word", () => {
+  const says = (word: string, text: string) => marker([word], "ja")(text) !== text;
+  assert.ok(says("입술", "落ちないリップは？") && !says("입술", "ドリップバッグコーヒー"));
+  assert.ok(says("대출", "住宅ローン") && !says("대출", "ドローン"));
+  assert.ok(says("국어", "国語の塾") && !says("국어", "韓国語を学ぶ"));
+});
+
+test("a sweet potato is no potato", () => {
+  const mark = marker(["감자"], "en");
+  assert.equal(mark("purple sweet potato pastries"), "purple sweet potato pastries");
+  assert.equal(mark("sweet potato and potato bread"), "⟦감자⟧sweet potato and potato bread");
+});
+
+test("counts, kinds and plain words have a translation", () => {
+  assert.deepEqual(translate("4인용", "ja"), ["4人用", "4人"]);
+  assert.ok(translate("75인치", "en")!.includes("75-inch"));
+  assert.ok(translate("1박2일", "en")!.includes("overnight"));
+  assert.deepEqual(translate("기숙사형", "en"), translate("기숙사", "en"));
+  assert.ok(translate("디톡스", "ja")!.includes("デトックス"));
+  assert.ok(translate("스스로 물 주는", "en")!.includes("self-watering"));
+  assert.equal(translate("들꽃잠", "en"), null);
+});

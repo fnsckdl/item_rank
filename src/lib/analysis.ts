@@ -1,4 +1,5 @@
 import type { Citations, Question, QuestionResult } from "./genrank";
+import { sameAs } from "./goods.ts";
 import { compact, extractKeywords } from "./idea.ts";
 import { describes, phraseOf } from "./grammar.ts";
 import { negationOf } from "./negation.ts";
@@ -26,13 +27,28 @@ const TRAITS: [string, RegExp, RegExp?][] = [
 const ideaTraitsOf = (text: string) => TRAITS.filter(([, re]) => re.test(text)).map(([name]) => name);
 const SENTENCE_END = /(?<=[.!?])\s+|(?<=[。！？])/;
 
+const PARTICLE = "은|는|이|가|을|를|의|에|도|로|와|과|만|으로|에서|이나|부터|까지|용|들|이다|입니다";
+const others = new Map<string, RegExp | null>();
+
+/** Finds the other names of a thing, as words of their own: 스킨 for 토너, but not in 스킨케어. */
+function otherNames(word: string): RegExp | null {
+  let found = others.get(word);
+  if (found === undefined) {
+    const names = sameAs(word);
+    found = names.length > 0 ? new RegExp(`(?<![가-힣])(?:${names.join("|")})(?:${PARTICLE})?(?![가-힣])`) : null;
+    others.set(word, found);
+  }
+  return found;
+}
+
 /** Whether a text says a word of the idea; "비교해 보세요" is advice, not a comparison service. */
 export function says(text: string, word: string): boolean {
   const negation = negationOf(word);
   if (negation) return negation.said.test(text);
   if (phraseOf(word)) return text.split(SENTENCE_END).some((s) => describes(s, word));
   const strict = word === "비교" ? TRAITS.find(([name]) => name === word)?.[2] : undefined;
-  return strict ? strict.test(text) : compact(text).includes(compact(word));
+  if (strict) return strict.test(text);
+  return compact(text).includes(compact(word)) || (otherNames(word)?.test(text) ?? false);
 }
 const answerTraitsOf = (text: string) =>
   TRAITS.filter(([, re, strict]) => (strict ?? re).test(text)).map(([name]) => name);
