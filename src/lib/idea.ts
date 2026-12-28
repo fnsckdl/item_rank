@@ -415,6 +415,8 @@ function arrange(keywords: string[], core: string | null, isJob: boolean, isProd
     /** What the job is done to: the whole phrase, and the noun the rest of it describes. */
     object: things.length > 0 ? { phrase: things.join(" "), head: things.at(-1)!, words: things } : null,
     isProduct,
+    /** A shop looked for in the market of its wares, whose brands make them and run no such shop. */
+    onlyWares: false,
   };
 }
 

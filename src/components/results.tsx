@@ -135,7 +135,7 @@ export async function Results({
     );
   }
   const { understanding, categories, failure } = search;
-  const { selected, market, weights, asIs, variants, verdict, close, rivals, missing, silent, thing } = weighed;
+  const { selected, market, weights, asIs, variants, verdict, close, rivals, missing, silent, thing, onlyWares } = weighed;
   if (!selected || !market) {
     return (
       <Message>
@@ -152,7 +152,7 @@ export async function Results({
   const asked = { idea: search.idea, understanding, category: selected };
   await io(); // the day of the visit, not of a page made ahead
   const showAbroad = abroad || !isSundayInKorea(new Date());
-  const note = noteOf({ unknown: [], missing });
+  const note = noteOf({ unknown: [], missing, onlyWares });
   const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0, silent };
   const query = {
     q: original,
@@ -182,7 +182,7 @@ export async function Results({
         <Place
           place="ko"
           market={selected}
-          finding={{ verdict, close, rivals, silent, thing, unknown: [], missing, week: market.week }}
+          finding={{ verdict, close, rivals, silent, thing, onlyWares, unknown: [], missing, week: market.week }}
         />
         {(["en", "ja"] as const).map((language) =>
           showAbroad ? (

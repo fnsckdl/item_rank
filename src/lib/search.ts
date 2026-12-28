@@ -42,7 +42,7 @@ import {
   without,
   type Understanding,
 } from "./idea";
-import { isMarketOf, matchList, matchNames, namesOf, rankCategories } from "./market";
+import { isMarketOf, isShop, matchList, matchNames, namesOf, rankCategories } from "./market";
 import { askedAsIs, variantsOf } from "./variants";
 import { describeAll, scoreBrands, splitBrands, weigh, weighByMarket } from "./score";
 import { isKoreanOnly, telling } from "./telling";
@@ -148,16 +148,23 @@ function aboutThing({ core, isJob, isProduct }: Understanding, category: Categor
 const thingApart = ({ core, isJob, isProduct }: Understanding, category: CategoryRef) =>
   core && isProduct && !isJob && !isMarketOf(category, core) ? core : null;
 
+/** 무인 아이스크림 가게 finds only the makers of 아이스크림 when GenRank has no such shops. */
+const inMarket = (said: Understanding, idea: string, { key }: CategoryRef): Understanding => ({
+  ...said,
+  onlyWares: said.isProduct && !said.isJob && isShop(idea) && key.startsWith("products-"),
+});
+
 /** Weighs every brand GenRank knows in a market against the idea. */
 export async function weighMarket(
   idea: string,
-  understanding: Understanding,
+  said: Understanding,
   entities: Entity[],
   category: CategoryRef | null,
 ) {
+  const understanding = category ? inMarket(said, idea, category) : said;
   if (!category) {
     const brands = scoreBrands(understanding, null, [], entities, new Map());
-    return { ...splitBrands(brands, understanding), weights: weigh(understanding), asIs: null, variants: [], latest: null, market: null, thing: null, missing: [] as string[] };
+    return { ...splitBrands(brands, understanding), weights: weigh(understanding), asIs: null, variants: [], latest: null, market: null, thing: null, onlyWares: false, missing: [] as string[] };
   }
   const [ranking, { questions }] = await Promise.all([
     getRankings("ko", category.key, 100),
@@ -186,6 +193,7 @@ export async function weighMarket(
     /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
     missing: unasked(understanding, category, questions.map((q) => q.text)),
     asIs,
+    onlyWares: understanding.onlyWares,
     thing: thingApart(understanding, category),
     variants: variantsOf(idea, understanding, about ? ordered.filter((r) => about(r.question.text)) : ordered, interest),
     latest: latestChanges({ brands, understanding, results: ordered, ranking, asked: asIs?.slug }),
@@ -240,7 +248,7 @@ export const weighAbroad = cache(async (
     getQuestions(language, category.key),
     getQuestions("ko", category.key),
   ]);
-  const understanding = without(said, isKoreanOnly);
+  const understanding = inMarket(without(said, isKoreanOnly), idea, category);
   const markets = marketWords(categories);
   const mark = marker(understanding.keywords, language, markets);
   const marked = questions.map((q) => ({ ...q, text: mark(q.text) }));
@@ -264,6 +272,7 @@ export const weighAbroad = cache(async (
   }));
   return {
     ...splitBrands(brands, understanding),
+    onlyWares: understanding.onlyWares,
     thing: thingApart(understanding, category),
     unknown: untranslated(understanding, category, language, markets),
     /** Korean places and prices, left out here. */

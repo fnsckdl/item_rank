@@ -330,8 +330,10 @@ export function scoreBrands(
  * be tied to the thing itself: glass plates share the market and the 유리 of a 유리 빨대, but
  * they are no 빨대. This holds for words nobody listed, too.
  */
-export function splitBrands(brands: ScoredBrand[], { core, features, isProduct }: Understanding) {
-  const isOne = (b: ScoredBrand) => (!isProduct && b.matched.length > 0) || core === null || b.matched.includes(core);
+export function splitBrands(brands: ScoredBrand[], { core, features, isProduct, onlyWares }: Understanding) {
+  // What an app does takes more than one word: 약 복용 알림 is not any app about 약.
+  const words = features.length + 1;
+  const isOne = (b: ScoredBrand) => (!isProduct && (b.matched.length * 2 >= words || b.alike >= 70)) || core === null || (isProduct && b.matched.includes(core));
   /** The thing itself, when nothing GenRank has says a word of it: then no brand is even similar. */
   const silent = brands.some(isOne) ? null : core;
   const bar = features.length === 0 ? 100 : isProduct ? CORE_WEIGHT + 1 : 60;
@@ -351,6 +353,6 @@ export function splitBrands(brands: ScoredBrand[], { core, features, isProduct }
       (b.score >= 95 && (b.bond !== "apart" || !isProduct)) ||
       (!isProduct && b.alike >= 70 && b.matched.length > 0),
   );
-  const verdict: Verdict = same ? "exists" : covering.length > 0 ? "similar" : "none";
+  const verdict: Verdict = same && !onlyWares ? "exists" : covering.length > 0 ? "similar" : "none";
   return { close, rivals, verdict, silent };
 }

@@ -171,6 +171,19 @@ test("약 is not in 예약, 계약 or 약 3만원", () => {
   for (const text of ["약 먹을 시간", "감기약을 챙깁니다", "약을 관리합니다"]) assert.ok(says(text, "약"), text);
 });
 
+test("a shop is no brand of what it sells", () => {
+  const u = understand("무인 아이스크림 가게");
+  const brands = scoreBrands(u, market("아이스크림"), ranked("A"), [], new Map([said("A", "무인 매장용 아이스크림입니다.")]));
+  assert.equal(splitBrands(brands, u).verdict, "exists");
+  assert.equal(splitBrands(brands, { ...u, onlyWares: true }).verdict, "similar");
+});
+
+test("an app must do more than touch one word of three", () => {
+  const app = (text: string) => run("약 복용 알림 앱", "병원 예약 앱", ["A"], [said("A", text)]);
+  assert.equal(app("약을 배송합니다.").silent, "약");
+  assert.equal(app("약 먹을 시간에 알림을 보냅니다.").verdict, "similar");
+});
+
 test("a name that goes on after the thing is another thing", () => {
   const named = (name: string): Entity => ({ ...found(name, 0.9), match: { kind: "name", score: 0.9 } });
   const r = run("빨대", null, [], [], ["빨대 블록", "빨대컵", "아토 빨대", "빨대 세트"].map(named));

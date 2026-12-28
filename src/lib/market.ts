@@ -367,6 +367,9 @@ function workplaceOf(idea: string, keywords: string[]): { word: string; markets:
   }
 }
 
+/** Whether an idea is a place that sells, not what it sells. */
+export const isShop = (idea: string) => /(가게|매장|전문점|판매점|할인점|편집샵|편집숍|(?<=[가-힣]\s?)[샵숍])$/.test(idea.trim());
+
 /** The market a feature moves the thing to, if any. */
 function movedBy(features: string[], { word, markets }: Hit, idea: string): string | undefined {
   // Whoever comes along changes no journey: 반려견 동반 펜션, 강아지와 함께 가는 여행.
@@ -376,6 +379,8 @@ function movedBy(features: string[], { word, markets }: Hit, idea: string): stri
     // 유모차 has things of its own; 곤충 is as often what a thing is made of.
     if (!named && !(home && features.some((f) => !GLOSSARY.has(f) && GOODS.get(f)?.markets.some((m) => home.test(m))))) continue;
     const rule = rules.find(([from]) => (from !== EATEN || (named && !TABLE.test(word))) && markets.some((m) => from.test(m)));
+    // A 중고 LP 가게 is a shop, no rival of the apps where people sell to one another.
+    if (rule?.[1] === "software-ecommerce-secondhand" && isShop(idea)) continue;
     if (rule) return rule[1];
   }
 }
@@ -556,6 +561,15 @@ export function rankCategories(
   if (fullest >= 2) {
     const top = Math.max(...[...scores.values()].map((e) => e.score + e.listed));
     for (const e of scores.values()) if (saidBy(e.ref) === fullest) e.listed += top;
+  }
+  // 슬리퍼 has a market of its own beside 신발 및 스니커즈: 샌들과 슬리퍼. But 화장품 is not just
+  // 남성 화장품, and what is listed as a whole, like 흉터크림, stays where it is listed.
+  const [likeliest] = [...scores.values()].sort((a, b) => b.score + b.listed - a.score - a.listed);
+  const family = (ref: CategoryRef) => ref.key.split("-").slice(0, 2).join("-");
+  const names = (ref: CategoryRef) => ref.name_ko.replace(/\(.*?\)/g, "").split(/ 및 |[과와] |[,/]/).some((side) => side.trim() === core);
+  if (likeliest && !wantsSoftware && !isJob && fullest < 2 && likeliest.listed < TOGETHER && !isMarketOf(likeliest.ref, core ?? "")) {
+    const own = [...scores.values()].find((e) => names(e.ref) && family(e.ref) === family(likeliest.ref));
+    if (own) own.listed += likeliest.score + likeliest.listed;
   }
   const ranked = [...scores.values()]
     .filter((e) => e.score + e.listed >= 0.35) // no category is better than a wrong one

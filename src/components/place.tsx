@@ -31,6 +31,8 @@ interface PlaceFinding {
   unknown: string[];
   /** Korean places and prices, which were not looked for abroad. */
   korean?: string[];
+  /** A shop was looked for, and only the makers of what it sells were found. */
+  onlyWares: boolean;
   /** Words no question of the market asks about. */
   missing: string[];
   week: string;
@@ -39,7 +41,8 @@ interface PlaceFinding {
 const quoted = (words: string[]) => words.map((w) => `‘${w}’`).join(", ");
 
 /** What to know about how a place was looked at. */
-export function noteOf({ unknown, korean = [], missing }: Pick<PlaceFinding, "unknown" | "korean" | "missing">): string | null {
+export function noteOf({ unknown, korean = [], missing, onlyWares }: Pick<PlaceFinding, "unknown" | "korean" | "missing" | "onlyWares">): string | null {
+  if (onlyWares && unknown.length === 0) return "GenRank에 이런 가게를 모은 시장이 없어, 파는 물건의 브랜드에서 찾았습니다.";
   const words = [unknown, korean, missing].find((list) => list.length > 0);
   if (!words) return null;
   const them = `${quoted(words)}${particle(words.at(-1)!, "을", "를")}`;

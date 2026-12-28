@@ -214,6 +214,23 @@ test("a market whose name says most of the idea comes first", () => {
   }
 });
 
+test("a thing with a market of its own is not left in the wider one", () => {
+  const list = [{ ...category("products-fashion-shoes"), name_ko: "신발 및 스니커즈" }, { ...category("products-fashion-sandals"), name_ko: "샌들과 슬리퍼" }];
+  const u = understand("발 편한 슬리퍼");
+  const found = rankCategories([...matchNames(u.keywords, list), ...matchList("발 편한 슬리퍼", u, list)], [], "발 편한 슬리퍼");
+  assert.equal(found[0].key, "products-fashion-sandals");
+  const care = [{ ...category("products-beauty-skincare"), name_ko: "스킨케어" }, { ...category("products-beauty-mens"), name_ko: "남성 화장품" }];
+  const all = understand("화장품");
+  assert.equal(rankCategories([...matchNames(all.keywords, care), ...matchList("화장품", all, care)], [], "화장품")[0].key, "products-beauty-skincare");
+});
+
+test("a second-hand shop is a shop, not an app for selling", () => {
+  const list = [{ ...category("products-books"), name_ko: "실물 미디어 및 소장판" }, { ...category("software-ecommerce-secondhand"), name_ko: "중고거래 앱" }];
+  const first = (idea: string) => rankCategories(matchList(idea, understand(idea), list), [], idea)[0].key;
+  assert.equal(first("중고 LP 가게"), "products-books");
+  assert.equal(first("중고 LP"), "software-ecommerce-secondhand");
+});
+
 test("a purpose can be said with a verb", () => {
   leads([
     ["방 구하는 앱", "software-lifestyle-realestate"],
