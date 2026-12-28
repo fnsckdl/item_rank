@@ -41,6 +41,16 @@ function otherNames(word: string): RegExp | null {
   return found;
 }
 
+// Letters and names that hold these words without meaning them: AirPods, email, 스마트폰.
+const AI = /(?<![A-Za-z])AI(?![A-Za-z])|인공지능/i;
+const EXACT = new Map([
+  ["AI", AI],
+  ["인공지능", AI],
+  ["약", /(?<![예요계절청만공제조협언])약(?!\s?\d|속|간|정|관|혼|점|한|하)/],
+  ["무인", /무인(?!양품)/], // MUJI
+  ["스마트", /스마트(?!\s?(폰|스토어|워치|밴드|링(?![가-힣])|톡|글래스|안경|팜|TV|티비))/i],
+]);
+
 /** Whether a text says a word of the idea; "비교해 보세요" is advice, not a comparison service. */
 export function says(text: string, word: string): boolean {
   const negation = negationOf(word);
@@ -48,6 +58,8 @@ export function says(text: string, word: string): boolean {
   if (phraseOf(word)) return text.split(SENTENCE_END).some((s) => describes(s, word));
   const strict = word === "비교" ? TRAITS.find(([name]) => name === word)?.[2] : undefined;
   if (strict) return strict.test(text);
+  const exact = EXACT.get(word);
+  if (exact) return exact.test(text);
   return compact(text).includes(compact(word)) || (otherNames(word)?.test(text) ?? false);
 }
 const answerTraitsOf = (text: string) =>

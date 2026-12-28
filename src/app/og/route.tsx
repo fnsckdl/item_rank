@@ -56,7 +56,7 @@ export async function GET(request: Request) {
               <Chair seating="free" width={151} height={187} />
             </div>
           </div>
-          <div>이미 있나?</div>
+          <div>빈자리 있나?</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, letterSpacing: 0 }}>
           <div>한국, 북미, 일본에서 찾아드립니다</div>

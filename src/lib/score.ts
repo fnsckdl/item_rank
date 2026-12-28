@@ -1,7 +1,9 @@
 import { describeBrand, says, shorten } from "./analysis.ts";
 import type { CategoryRef, Entity, QuestionResult, Ranking } from "./genrank";
+import { GLOSSARY } from "./glossary.ts";
+import { APPS, GOODS } from "./goods.ts";
 import { phraseOf } from "./grammar.ts";
-import { compact, twistsOf, type Understanding } from "./idea.ts";
+import { compact, isFaint, twistsOf, type Understanding } from "./idea.ts";
 import { isMarketOf } from "./market.ts";
 import { negationOf, reverses } from "./negation.ts";
 
@@ -114,6 +116,7 @@ const OPPOSITES: [string[], string[]][] = [
   [["유선"], ["무선", "블루투스", "에어팟", "AirPods", "버즈", "Buds"]],
   [["여성"], ["남성"]],
   [["중고"], ["새 제품", "신제품"]],
+  [["강아지", "반려견", "애견"], ["고양이", "반려묘"]],
   [["비건", "식물성"], ["소고기", "돼지고기", "닭고기"]],
   [["어린이", "유아", "아이"], ["성인용", "시니어"]],
 ];
@@ -190,6 +193,19 @@ function focusOn(text: string, features: string[]): string {
   return at > 0 ? sentences.slice(at).join(" ") : text;
 }
 
+/** 접이식 알루미늄 노트북 거치대 is what anyone would call such a thing, so it names no brand. */
+function isPlainName(name: string, core: string): boolean {
+  const words = name.split(/[\s·+,/()!]+/).filter(Boolean);
+  const plain = (w: string) => w === core || isFaint(w) || [GOODS, APPS, GLOSSARY].some((list) => list.has(w)) || /^\d+[가-힣a-z]*$/i.test(w);
+  return words.length > 1 && says(name, core) && words.every(plain);
+}
+
+/** 빨대 블록 and 빨대컵 begin with the 빨대 but are a toy and a cup. */
+function isAnother(name: string, core: string): boolean {
+  const rest = name.startsWith(core) ? name.slice(core.length).trim() : "";
+  return /^[가-힣]{1,}/.test(rest) && !rest.startsWith(core) && !isFaint(rest.split(/\s+/)[0]);
+}
+
 export function scoreBrands(
   understanding: Understanding,
   category: CategoryRef | null,
@@ -234,6 +250,7 @@ export function scoreBrands(
       }, 0);
       if (contradicts(all, features)) return [];
       const inMarket = ranks.has(id) || described.has(id);
+      if (!inMarket && entity?.categories.length === 0 && core && (isAnother(name, core) || isPlainName(name, core))) return [];
 
       // 0 to 1: named often in questions about the word, described with it, or called by it.
       const evidence = (word: string) => {
@@ -267,7 +284,7 @@ export function scoreBrands(
           fit += share * 0.4;
           score += weight * 0.6; // a neighbouring market: 병원 예약 앱 for 치과 예약
         } else if (word !== core && !negationOf(word) && !phraseOf(word)) {
-          const related = twistsOf([word]).find((t) => t.length > 1 && all.includes(t));
+          const related = twistsOf([word]).find((t) => t.length > 1 && all.includes(t) && says(all, t));
           if (related) {
             score += weight / 2;
             fit += share * 0.35;
@@ -308,16 +325,23 @@ export function scoreBrands(
     .sort((a, b) => b.score - a.score || b.strength - a.strength || (a.rank ?? 999) - (b.rank ?? 999));
 }
 
-/** Splits what covers some of the twist from what only shares the market. */
-export function splitBrands(brands: ScoredBrand[], { features, isProduct }: Understanding) {
+/**
+ * Splits what covers some of the twist from what only shares the market. A brand of a thing must
+ * be tied to the thing itself: glass plates share the market and the 유리 of a 유리 빨대, but
+ * they are no 빨대. This holds for words nobody listed, too.
+ */
+export function splitBrands(brands: ScoredBrand[], { core, features, isProduct }: Understanding) {
+  const isOne = (b: ScoredBrand) => (!isProduct && b.matched.length > 0) || core === null || b.matched.includes(core);
+  /** The thing itself, when nothing GenRank has says a word of it: then no brand is even similar. */
+  const silent = brands.some(isOne) ? null : core;
   const bar = features.length === 0 ? 100 : isProduct ? CORE_WEIGHT + 1 : 60;
-  const covering = brands.filter((b) => b.score >= bar);
+  const covering = brands.filter((b) => b.score >= bar && isOne(b));
   const close = [...covering].sort((a, b) => b.fit - a.fit).slice(0, 10);
   const ids = new Set(covering.map((b) => b.id));
   // Most earphones are wireless without saying so: for 유선, only proof counts.
   const needsProof = features.some((f) => f.includes("유선"));
   const rivals = (needsProof ? [] : brands)
-    .filter((b) => (b.rank !== null || b.strength > 0) && !ids.has(b.id))
+    .filter((b) => (b.rank !== null || b.strength > 0) && !ids.has(b.id) && (silent !== null || isOne(b)))
     .sort((a, b) => b.strength - a.strength || (a.rank ?? 999) - (b.rank ?? 999))
     .slice(0, 10);
   // A service is described across an answer, so its words need not share a sentence.
@@ -328,5 +352,5 @@ export function splitBrands(brands: ScoredBrand[], { features, isProduct }: Unde
       (!isProduct && b.alike >= 70 && b.matched.length > 0),
   );
   const verdict: Verdict = same ? "exists" : covering.length > 0 ? "similar" : "none";
-  return { close, rivals, verdict };
+  return { close, rivals, verdict, silent };
 }

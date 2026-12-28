@@ -508,7 +508,7 @@ export function rankCategories(
 ): CategoryRef[] {
   // "치과 예약 플랫폼" is software for clinics, not a clinic.
   const wantsSoftware = isApp(idea);
-  const { core, object, isJob } = understand(idea);
+  const { core, object, isJob, keywords } = understand(idea);
   const scores = new Map<string, { ref: CategoryRef; score: number; listed: number }>();
   const add = (ref: CategoryRef, score: number, listed = 0) => {
     if (NOT_A_MARKET.test(ref.key)) return;
@@ -545,6 +545,17 @@ export function rankCategories(
   for (const e of entities) {
     // A brand listed in many categories says little about any one of them, and less than a list.
     for (const c of e.categories) add(c, ((e.match?.score ?? 0) / e.categories.length) * (surest >= THING ? 0.25 : 1));
+  }
+  // 스크린골프 연습장 is said almost whole by 골프연습장 및 스크린골프, whatever a list makes of 연습장.
+  const saidBy = (ref: CategoryRef) => {
+    if (wantsSoftware !== ref.key.startsWith("software-")) return 0;
+    const name = compact(ref.name_ko);
+    return keywords.filter((k) => k.length >= 2 && !isFaint(k) && !VAGUE.has(k) && name.includes(compact(k))).length;
+  };
+  const fullest = Math.max(0, ...[...scores.values()].map((e) => saidBy(e.ref)));
+  if (fullest >= 2) {
+    const top = Math.max(...[...scores.values()].map((e) => e.score + e.listed));
+    for (const e of scores.values()) if (saidBy(e.ref) === fullest) e.listed += top;
   }
   const ranked = [...scores.values()]
     .filter((e) => e.score + e.listed >= 0.35) // no category is better than a wrong one

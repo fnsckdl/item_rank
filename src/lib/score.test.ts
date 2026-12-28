@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CategoryRef, Entity, Ranking } from "./genrank.ts";
+import { says } from "./analysis.ts";
 import { understand } from "./idea.ts";
 import { bond, contradicts, readAs, scoreBrands, splitBrands, weigh, weighByMarket, type Described } from "./score.ts";
 
@@ -139,4 +140,48 @@ test("how the job is done takes its weight from the job, not from the object", (
   const rows = readAs(u, weighByMarket(u, ["노트북 수리 업체 추천", "가전 수리"]));
   assert.deepEqual(rows.map((r) => r.word), ["노트북", "수리", "출장"]);
   assert.ok(rows[0].weight > rows[1].weight + rows[2].weight);
+});
+
+test("what only shares the market and a feature is no 유리 빨대", () => {
+  const plate = said("코렐", "특수 유리 소재의 그릇입니다."), straw = said("A", "유리 빨대를 만듭니다."), steel = said("B", "스테인리스 빨대입니다.");
+  const only = run("유리 빨대", "식기 및 드링크웨어", ["코렐"], [plate]);
+  assert.deepEqual([only.verdict, only.close, only.silent], ["none", [], "빨대"]);
+  const some = run("유리 빨대", "식기 및 드링크웨어", ["코렐", "A", "B"], [plate, straw, steel]);
+  assert.deepEqual([some.verdict, some.silent], ["exists", null]);
+  assert.deepEqual([some.close, some.rivals].map((l) => l.map((b) => b.name)), [["A"], ["B"]]);
+  // Holds for a word nobody listed, and not for a market named after the thing.
+  assert.equal(run("쫀득쿠키", "카페 및 베이커리", ["스타벅스"]).silent, "쫀득쿠키");
+  assert.equal(run("강아지똥 커피", "커피", ["스타벅스"]).silent, null);
+});
+
+test("an app nobody says a word of has no data, and 병원 예약 is still near 치과 예약", () => {
+  assert.equal(run("독서모임 앱", "소셜 미디어 플랫폼", ["트위터"], [said("트위터", "짧은 글을 올립니다.")]).silent, "독서모임");
+  assert.equal(run("치과 예약 플랫폼", "병원 예약 앱", ["똑닥"], [said("똑닥", "병원 예약을 합니다.")]).silent, null);
+});
+
+test("what anyone would call the thing is no brand, nor is a brand that only holds the word", () => {
+  const r = run("노트북 거치대", null, [], [], ["접이식 노트북 거치대", "오르다 노트북 거치대"].map((n) => found(n, 0.9)));
+  assert.deepEqual(r.close.map((b) => b.name), ["오르다 노트북 거치대"]);
+  assert.equal(run("무인 아이스크림", "아이스크림", ["무인양품 아이스크림"]).verdict, "none");
+  assert.ok(contradicts("고양이 호텔", ["반려견"]) && !contradicts("강아지와 고양이 호텔", ["반려견"]));
+});
+
+test("약 is not in 예약, 계약 or 약 3만원", () => {
+  for (const text of ["병원 예약 앱", "전자계약", "약 3만원", "약속 시간"]) assert.ok(!says(text, "약"), text);
+  for (const text of ["약 먹을 시간", "감기약을 챙깁니다", "약을 관리합니다"]) assert.ok(says(text, "약"), text);
+});
+
+test("a name that goes on after the thing is another thing", () => {
+  const named = (name: string): Entity => ({ ...found(name, 0.9), match: { kind: "name", score: 0.9 } });
+  const r = run("빨대", null, [], [], ["빨대 블록", "빨대컵", "아토 빨대", "빨대 세트"].map(named));
+  assert.deepEqual(r.close.map((b) => b.name).sort(), ["아토 빨대"]);
+});
+
+test("a plain 키보드 is no AI 키보드, whatever its letters", () => {
+  const texts = [said("A", "AI 키보드로 문장을 다듬어 줍니다."), said("B", "AirPods와 스마트폰에 연결하는 키보드입니다."), said("C", "인공지능 키보드입니다.")];
+  const r = run("ai키보드", "키보드", ["A", "B", "C"], texts);
+  assert.deepEqual([r.verdict, r.close.map((b) => b.name).sort(), r.rivals.map((b) => b.name)], ["exists", ["A", "C"], ["B"]]);
+  assert.equal(run("AI 키보드", "키보드", ["B"], [texts[1]]).verdict, "none");
+  assert.equal(run("인공지능 키보드", "키보드", ["B"], [said("B", "K70 RAINBOW 키보드입니다.")]).verdict, "none");
+  assert.equal(run("스마트 키보드", "키보드", ["B"], [texts[1]]).verdict, "none");
 });

@@ -85,8 +85,11 @@ export function Changes({
 }) {
   if (!asIs && variants.length === 0) return null;
   return (
-    <div className="mt-8 lg:mt-10">
-      <p className="text-pretty text-muted">
+    <section aria-labelledby="directions" className="page-width pt-7 lg:pt-10">
+      <h2 id="directions" className="text-2xl leading-snug font-black tracking-tight text-balance lg:text-4xl">
+        {variants.some((v) => v.openness === "open") ? "아직 빈자리가 많은 방향" : "조금 바꿔 볼 방향"}
+      </h2>
+      <p className="mt-1.5 text-pretty text-muted">
         의자 10개 가운데 1위 브랜드가 앉은 자리입니다. 빈 의자가 많은 방향부터 보여드립니다.
       </p>
       <div className="mt-1">
@@ -102,6 +105,6 @@ export function Changes({
         사람들이 AI에게 묻는 질문에서 뽑았고, 비율은 4주 동안의 답변 기준입니다. {measuredIn(week)}.
         빈 의자가 많다고 잘 팔린다는 뜻은 아닙니다.
       </p>
-    </div>
+    </section>
   );
 }

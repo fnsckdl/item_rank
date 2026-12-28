@@ -198,6 +198,22 @@ test("what is asked of AI competes with AI", () => {
   assert.ok(!marketsOf("AI스피커").some((key) => key.startsWith("software-")));
 });
 
+test("a market whose name says most of the idea comes first", () => {
+  const named = (key: string, name_ko: string) => ({ ...category(key), name_ko });
+  const list = [
+    named("products-office-notebooks", "노트 및 다이어리"), named("services-fitness-golf", "골프연습장 및 스크린골프"),
+    named("services-home-remodeling", "인테리어 및 리모델링 업체"), named("services-auto-glass", "자동차 유리 전문점"),
+    named("services-home-windows", "창호 교체업체"),
+  ];
+  for (const [idea, key] of [
+    ["실내 스크린골프 연습장", "services-fitness-golf"], ["자동차 유리 복원 업체", "services-auto-glass"], ["노후 창호 교체 업체", "services-home-windows"],
+  ]) {
+    const u = understand(idea);
+    const all = list.map((c) => ({ ...c, match: { kind: "name" as const, score: 0.5 } }));
+    assert.equal(rankCategories([...matchList(idea, u, list), { query: u.core!, categories: all }], [], idea)[0].key, key, idea);
+  }
+});
+
 test("a purpose can be said with a verb", () => {
   leads([
     ["방 구하는 앱", "software-lifestyle-realestate"],

@@ -1080,6 +1080,7 @@ AR*|AR,augmented reality|AR,拡張現実
 3D프린팅*|3D-printed,3D printing|3Dプリント,3Dプリンター
 3D프린터|3D printer|3Dプリンター
 인공지능*|AI,artificial intelligence|AI,人工知能
+AI|AI,artificial intelligence|AI,人工知能
 사물인터넷|IoT|IoT
 QR코드|QR code|QRコード
 음성인식*|voice-controlled,voice recognition,voice-activated|音声認識

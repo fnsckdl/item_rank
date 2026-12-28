@@ -16,6 +16,7 @@ export function conclude({
   abroad,
   lead,
   canChange,
+  silent = null,
 }: {
   korea: Verdict;
   /** Only the places where every word of the idea could be looked for. */
@@ -24,6 +25,8 @@ export function conclude({
   lead: Lead | null;
   /** Whether there are directions to show below. */
   canChange: boolean;
+  /** The thing itself, when GenRank has nothing about it in Korea. */
+  silent?: string | null;
 }): { title: string; text: string } {
   if (korea === "exists") {
     const share = lead && Math.round(lead.share * 100);
@@ -31,7 +34,7 @@ export function conclude({
       return {
         title: "이미 있지만, 독차지한 브랜드는 없습니다",
         text: `가장 자주 나온 ${lead.name}도 AI 답변의 ${share}%입니다. 그대로 시작할 틈이 있는지 먼저 살펴보세요.${
-          canChange ? " 더 좁히고 싶으면 아래에서 바꿔 볼 수 있습니다." : ""
+          canChange ? " 더 좁히고 싶으면 위의 방향에서 바꿔 볼 수 있습니다." : ""
         }`,
       };
     }
@@ -49,10 +52,16 @@ export function conclude({
       text: "해외 브랜드가 어떻게 팔고 있는지 먼저 보고, 한국에 들여올 수 있을지 따져 보세요.",
     };
   }
+  if (silent) {
+    return {
+      title: `‘${silent}’ 자료를 찾지 못했습니다`,
+      text: `GenRank의 AI 답변에 ‘${silent}’${particle(silent, "을", "를")} 다루는 브랜드가 나오지 않았습니다. 팔리지 않는다는 뜻은 아니니 직접 찾아보세요.`,
+    };
+  }
   if (korea === "similar") {
     return {
       title: "똑같은 건 찾지 못했습니다",
-      text: `비슷한 브랜드와 정말 다른지 확인하세요.${canChange ? " 다른 점이 작다면 아래에서 바꿔 보세요." : ""}`,
+      text: `비슷한 브랜드와 정말 다른지 확인하세요.${canChange ? " 다른 점이 작다면 위의 방향으로 바꿔 보세요." : ""}`,
     };
   }
   return {

@@ -5,6 +5,7 @@ import { isSundayInKorea } from "@/lib/editions";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
 import { readAs, type Weight } from "@/lib/score";
+import { shopsFor } from "@/lib/shops";
 import { errorMessage, marketOf, searchIdea, weighMarket } from "@/lib/search";
 import {
   Abroad,
@@ -21,6 +22,7 @@ import { KeepIdea } from "./keep-button";
 import { MarketPicker } from "./market-picker";
 import { noteOf, Notes, Place, PlacePending } from "./place";
 import { Seats } from "./seats";
+import { Shops } from "./shops";
 
 const LOOKING = "찾는 중입니다";
 const BUTTON =
@@ -58,15 +60,18 @@ function Reading({
   market,
   others,
   hrefOf,
+  apart,
 }: {
   understanding: Understanding;
   weights: Weight[];
   market: CategoryRef;
   others: CategoryRef[];
   hrefOf: (key: string) => React.ComponentProps<typeof Link>["href"];
+  /** Whether something else than the chairs, which bring their own sky, comes below. */
+  apart: boolean;
 }) {
   return (
-    <div className="bg-sky">
+    <div className={`bg-sky ${apart ? "pb-4 lg:pb-6" : ""}`}>
       <dl className={READING}>
         <dt className="shrink-0 text-muted">읽은 방법</dt>
         <dd className="flex flex-wrap gap-x-3">
@@ -130,7 +135,7 @@ export async function Results({
     );
   }
   const { understanding, categories, failure } = search;
-  const { selected, market, weights, asIs, variants, verdict, close, rivals, missing } = weighed;
+  const { selected, market, weights, asIs, variants, verdict, close, rivals, missing, silent, thing } = weighed;
   if (!selected || !market) {
     return (
       <Message>
@@ -148,7 +153,7 @@ export async function Results({
   await io(); // the day of the visit, not of a page made ahead
   const showAbroad = abroad || !isSundayInKorea(new Date());
   const note = noteOf({ unknown: [], missing });
-  const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0 };
+  const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0, silent };
   const query = {
     q: original,
     ...(from && { from }),
@@ -162,15 +167,22 @@ export async function Results({
       <Reading
         understanding={understanding}
         weights={weights}
+        apart={asIs !== null || variants.length > 0}
         market={selected}
         others={categories.filter((c) => c.key !== selected.key)}
         hrefOf={(c) => ({ pathname: "/item", query: { q: original, ...(from && { from }), c } })}
       />
+      <Changes original={original} asIs={asIs} variants={variants} week={market.week} />
+      {(asIs || variants.length > 0) && (
+        <h2 className="page-width pt-10 pb-4 text-2xl leading-snug font-black tracking-tight lg:pt-14 lg:text-4xl">
+          지금 아이템은 이미 있을까
+        </h2>
+      )}
       <Seats key={selected.key}>
         <Place
           place="ko"
           market={selected}
-          finding={{ verdict, close, rivals, unknown: [], missing, week: market.week }}
+          finding={{ verdict, close, rivals, silent, thing, unknown: [], missing, week: market.week }}
         />
         {(["en", "ja"] as const).map((language) =>
           showAbroad ? (
@@ -216,7 +228,7 @@ export async function Results({
           </div>
         )}
 
-        <section aria-label="바꿔 볼 방향" className="mt-10 lg:mt-14">
+        <section aria-label="결론" className="mt-10 lg:mt-14">
           {showAbroad && verdict !== "exists" ? (
             <Suspense key={selected.key} fallback={<Conclusion {...korea} />}>
               <ConclusionWithAbroad {...korea} asked={asked} />
@@ -224,10 +236,10 @@ export async function Results({
           ) : (
             <Conclusion {...korea} />
           )}
+          {verdict !== "exists" && <Shops shops={shopsFor(search.idea, understanding)} />}
           <KeepIdea
             item={{ name: idea, ...(selected.key !== categories[0]?.key && { market: selected.key }) }}
           />
-          <Changes original={original} asIs={asIs} variants={variants} week={market.week} />
           {showAbroad && (
             <Suspense key={`${selected.key}-directions`} fallback={null}>
               <AbroadDirections asked={asked} original={original} />

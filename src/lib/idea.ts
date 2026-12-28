@@ -138,7 +138,7 @@ function partsOf(word: string): string | null {
   for (let at = 2; at <= word.length - 2; at++) {
     const [first, second] = [word.slice(0, at), word.slice(at)];
     // 스마트 is dropped as saying nothing, which it does in 스마트안경.
-    if (GENERIC.has(first) || (!GLOSSARY.has(first) && !GOODS.has(first) && !PREFIXES.includes(first))) continue;
+    if (GENERIC.has(first.toLowerCase()) || (!GLOSSARY.has(first) && !GOODS.has(first) && !PREFIXES.includes(first))) continue;
     const plain = GOODS.get(second)?.en ?? GLOSSARY.get(second)?.en;
     if (plain?.some((p) => whole.some((w) => w !== p && w.endsWith(` ${p}`)))) return `${first} ${second}`;
   }
@@ -321,7 +321,7 @@ function readIdea(idea: string) {
 const MAX_WORDS = 4;
 
 // Moves the thing to another market, so it stays when others go: 유아 책상, 반려묘 모래.
-const FOR = /^(고양이|반려묘|노령묘|강아지|반려견|애견|노령견|반려동물|펫|햄스터|토끼|앵무새|소동물|아기|신생아|영유아|유아|유아동|어린이|아이|키즈|아동|초등학생|캠핑|차박|등산|차량|자동차|골프|러닝|자전거|낚시|수영|스키|식물|반려식물|여성|남성|임산부|시니어|중고|무선|유선|휴대용|전기|무인|비건)용?$/;
+const FOR = /^(고양이|반려묘|노령묘|강아지|반려견|애견|노령견|반려동물|펫|햄스터|토끼|앵무새|소동물|아기|신생아|영유아|유아|유아동|어린이|아이|키즈|아동|초등학생|캠핑|차박|등산|차량|자동차|골프|러닝|자전거|낚시|수영|스키|식물|반려식물|여성|남성|임산부|시니어|중고|무선|유선|휴대용|전기|무인|비건|AI|인공지능|스마트)용?$/;
 
 /** The words of a long idea that say most: the thing itself, then those that are known. */
 function shorten(words: string[], core: string | null): string[] {
@@ -347,7 +347,7 @@ export const ACTIONS = new Set([
   "교환", "나눔", "신고", "알림", "정산",
   "작성", "진단", "해결", "견적", "양도", "준비", "할인", "신청", "등록", "확인", "조회", "측정", "계산", "저장",
   "전송", "생성", "변환", "설계", "기획", "운영", "홍보", "모집", "체험", "지원", "처리", "작업", "평가", "검사",
-  "참여", "섭외", "소개", "제공", "선택", "수집", "전달", "발송", "추적", "감지", "안내", "후기", "리뷰", "정리",
+  "복용", "참여", "섭외", "소개", "제공", "선택", "수집", "전달", "발송", "추적", "감지", "안내", "후기", "리뷰", "정리",
   "공부", "학습", "예방", "방지", "검토",
   "유통", "제조", "생산", "납품", "수출", "재판매", "개발", "발행", "발굴", "개최", "출간", "큐레이션", "코칭", "코디", "서포트",
   "대화", "개원", "동행", "주문", "매매", "매입", "도매", "소매", "도소매", "수입", "수출입", "임대", "위탁", "알선", "대리", "가공", "운용",
@@ -355,12 +355,37 @@ export const ACTIONS = new Set([
   "요약", "양성", "역수출", "모금", "낭독", "컨설턴트", "자문", "커스텀", "리메이크", "아카이빙", "연구", "탐방", "해설", "기부", "회수", "재사용", "폐기",
 ]);
 
+// A 샤브샤브 식당 competes with those who serve 샤브샤브, not with every 식당.
+const EATERY = /^(식당|음식점|레스토랑|맛집)$/;
+const isDish = (word: string) => GOODS.has(word) && isFood(GOODS.get(word)!);
+
+const CLEVER = /^(AI|인공지능|스마트|맞춤|자동)형?(?:가|이|를|을|로|으로)?$/;
+
+/**
+ * AI, 스마트 and 맞춤 say nothing of an app, but they set a thing apart: an AI 키보드 is not
+ * just any 키보드. Puts back the one written before the thing, in its place.
+ */
+function withClever(idea: string, said: string[], core: string): string[] {
+  const written = tidy(idea);
+  let at = 0;
+  for (const token of written.split(/\s+/)) {
+    const word = token.match(CLEVER)?.[1];
+    const start = written.indexOf(token, at);
+    at = start + token.length;
+    if (!word || said.some((w) => w.includes(word)) || written.indexOf(core, at) < 0) continue;
+    const next = said.findIndex((w) => written.indexOf(w, at) >= 0);
+    return said.toSpliced(next < 0 ? said.indexOf(core) : next, 0, word);
+  }
+  return said;
+}
+
 /**
  * What the idea is at heart, and what sets it apart: 강아지똥으로 만드는 커피 is a
  * coffee (core) made with 강아지똥 (feature).
  */
 export function understand(idea: string) {
-  const { said, job } = readIdea(idea);
+  const { said: all, job } = readIdea(idea);
+  const said = all.filter((k, i) => !(EATERY.test(k) && i > 0 && isDish(all[i - 1])));
   // A description is never the thing itself while there is a noun: 혼자 사는 사람을 위한 상담 is a 상담.
   const nouns = said.filter((k) => !k.includes(" ") && !phraseOf(k));
   const subjects = nouns.filter((k) => !ACTIONS.has(k));
@@ -371,7 +396,9 @@ export function understand(idea: string) {
     subjects.findLast((k) => GOODS.has(k) && !isFaint(k)) ?? // 택배 in 무거운 물건 택배
     subjects.findLast((k) => !MANNERS.has(k)) ?? subjects.at(-1) ?? nouns[0] ?? said.at(-1) ?? null;
   const isJob = core !== null && (JOBS.has(core) || core === job) && !isApp(idea);
-  return arrange(shorten(said, core), core, isJob, isJob || !SERVICE.test(idea));
+  const isThing = core !== null && !isJob && !isApp(idea) && !SERVICE.test(idea) && !GENERIC.has(core.toLowerCase());
+  const words = isThing ? withClever(idea, said, core) : said;
+  return arrange(shorten(words, core), core, isJob, isJob || !SERVICE.test(idea));
 }
 
 /** What the words of an idea are to one another. */
@@ -421,6 +448,7 @@ const RELATED = [
   ["쓰레기", "폐기물", "재활용"],
   ["무인", "자판기"],
   ["무선", "블루투스"],
+  ["AI", "인공지능"],
 ];
 
 /** The features and their near-synonyms, the telling part of a compound (강아지똥 → 똥) first. */

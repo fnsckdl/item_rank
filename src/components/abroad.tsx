@@ -69,7 +69,7 @@ export function Conclusion({ abroad = [], ...korea }: Korea & { abroad?: Finding
 /** The conclusion once both places abroad have answered. */
 export async function ConclusionWithAbroad({ asked, ...korea }: Korea & { asked: Asked }) {
   const abroad = (await lookBoth(asked)).flatMap(({ language, found }) =>
-    found && found.unknown.length === 0
+    found && found.unknown.length === 0 && !found.silent
       ? [{ place: PLACES[language], verdict: found.verdict }]
       : [],
   );

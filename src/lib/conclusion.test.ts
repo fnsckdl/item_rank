@@ -30,6 +30,13 @@ test("what was not found is never said not to exist", () => {
   }
 });
 
+test("without any data on the thing, it says so and claims nothing", () => {
+  const { title, text } = conclude({ korea: "none", abroad: [], lead: null, canChange: false, silent: "빨대" });
+  assert.equal(title, "‘빨대’ 자료를 찾지 못했습니다");
+  assert.match(text, /‘빨대’를 다루는/);
+  assert.match(conclude({ korea: "none", abroad: [at("북미", "exists")], lead: null, canChange: false, silent: "빨대" }).title, /^북미에는 있고/);
+});
+
 test("particles follow the last sound", () => {
   assert.deepEqual(["커피", "이어폰", "P31", "CMF", "Speak app"].map((w) => particle(w, "을", "를")), ["를", "을", "을", "를", "를"]);
 });

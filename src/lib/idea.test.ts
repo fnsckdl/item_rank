@@ -24,6 +24,32 @@ test("an idea of generic words only is still searched as it is", () => {
   assert.equal(buildQueries("AI 앱", understand("AI 앱")).specific, "AI 앱");
 });
 
+test("AI and 스마트 set a thing apart, but not an app", () => {
+  const words = vocabularyOf([ref("키보드")]);
+  const cases: [string, string, string[]][] = [
+    ["ai키보드", "키보드", ["AI"]], ["AI 키보드", "키보드", ["AI"]], ["AI 무선 키보드", "키보드", ["AI", "무선"]],
+    ["AI 기반 키보드", "키보드", ["AI"]], ["스마트 키보드", "키보드", ["스마트"]], ["스마트키보드", "키보드", ["스마트"]],
+    ["인공지능 키보드", "키보드", ["인공지능"]], ["키보드", "키보드", []],
+    ["ai스피커", "AI스피커", []], ["AI 스피커", "AI스피커", []], ["스마트 워치", "스마트워치", []],
+  ];
+  for (const [idea, core, features] of cases) {
+    const u = understand(respace(idea, words));
+    assert.deepEqual([u.core, u.features], [core, features], idea);
+  }
+  assert.deepEqual(understand("AI 영어 회화 앱").keywords, ["영어", "회화"]);
+});
+
+test("a restaurant is told by its dish, and 맞춤 sets a thing apart", () => {
+  const cases: [string, string, string[]][] = [
+    ["1인 샤브샤브 식당", "샤브샤브", ["1인"]], ["대학가 식당", "식당", ["대학가"]],
+    ["맞춤 베개", "베개", ["맞춤"]], ["맞춤형 베개", "베개", ["맞춤"]], ["약 복용 알림 앱", "약", ["복용", "알림"]],
+  ];
+  for (const [idea, core, features] of cases) {
+    const u = understand(idea);
+    assert.deepEqual([u.core, u.features], [core, features], idea);
+  }
+});
+
 test("normalizeIdea trims, takes the first value and caps the length", () => {
   assert.equal(normalizeIdea(["  a   b ", "c"]), "a b");
   assert.equal(normalizeIdea(undefined), "");

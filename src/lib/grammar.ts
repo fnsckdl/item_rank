@@ -209,6 +209,7 @@ export function tidy(idea: string): string {
     .replace(/([,·/]\s*\S+)\s등[을의]?(?=\s)/g, "$1")
     .replace(/[·ㆍ/,()[\]&;|~→⇒×“”‘’"「」『』《》]+|(?<![A-Za-z+])\+/g, " ")
     .replace(/(^|\s)(한|두|세|네|여러|몇|\d+)\s?가지(?=[\s을를의로]|$)/g, "$1") // 가지 is an eggplant too
+    .replace(/(?<![A-Za-z0-9])ai(?![A-Za-z0-9])/gi, "AI")
     .replace(/(?<![A-Za-z0-9])(AI|VR|AR|IoT|K)-?([가-힣]{2,})/gi, headed)
     .replace(/\s사기(?=\s(좋|편|쉬|쉽|딱|적당|괜찮))/g, "") // to buy, not fraud
     .replace(/준느|주느(?=\s|$)|주능/g, "주는")

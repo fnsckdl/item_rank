@@ -40,7 +40,7 @@ export function IdeaForm({ idea = "", compact = false }: { idea?: string; compac
             )}
           </span>
         </label>
-        <span className={compact ? "sr-only lg:not-sr-only lg:col-start-4" : "col-span-2 row-start-3"}>이미 있나?</span>
+        <span className={compact ? "sr-only lg:not-sr-only lg:col-start-4" : "col-span-2 row-start-3"}>빈자리 있나?</span>
       </h1>
       <button
         type="submit"

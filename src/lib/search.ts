@@ -73,7 +73,8 @@ export async function searchIdea(typed: string) {
     const named =
       sure || (core !== null && !isApp(idea) && index.some((c) => c.brands > 0 && isMarketOf(c, core)));
     const [byMeaning, bySpecific] = await Promise.all([
-      attempt(searchEntities("ko", idea)),
+      // GenRank finds other brands for 인공지능 than for AI, though they mean the same.
+      attempt(searchEntities("ko", idea.replace(/인공지능(?=\s)/g, "AI"))),
       named ? null : attempt(searchCategories("ko", specific)),
     ]);
 
@@ -143,6 +144,10 @@ function aboutThing({ core, isJob, isProduct }: Understanding, category: Categor
   return GOODS.has(core) || !questions.some(about) ? about : null;
 }
 
+/** The thing when its market holds others too: what is near a 빨대 is not just any 식기. */
+const thingApart = ({ core, isJob, isProduct }: Understanding, category: CategoryRef) =>
+  core && isProduct && !isJob && !isMarketOf(category, core) ? core : null;
+
 /** Weighs every brand GenRank knows in a market against the idea. */
 export async function weighMarket(
   idea: string,
@@ -152,7 +157,7 @@ export async function weighMarket(
 ) {
   if (!category) {
     const brands = scoreBrands(understanding, null, [], entities, new Map());
-    return { ...splitBrands(brands, understanding), weights: weigh(understanding), asIs: null, variants: [], latest: null, market: null, missing: [] as string[] };
+    return { ...splitBrands(brands, understanding), weights: weigh(understanding), asIs: null, variants: [], latest: null, market: null, thing: null, missing: [] as string[] };
   }
   const [ranking, { questions }] = await Promise.all([
     getRankings("ko", category.key, 100),
@@ -181,6 +186,7 @@ export async function weighMarket(
     /** Features no question of this market asks about, so GenRank cannot name rivals for them. */
     missing: unasked(understanding, category, questions.map((q) => q.text)),
     asIs,
+    thing: thingApart(understanding, category),
     variants: variantsOf(idea, understanding, about ? ordered.filter((r) => about(r.question.text)) : ordered, interest),
     latest: latestChanges({ brands, understanding, results: ordered, ranking, asked: asIs?.slug }),
     market: {
@@ -200,7 +206,7 @@ export async function weekOf(typed: string, categoryKey?: string): Promise<Weekl
   const { idea, understanding, entities, failure } = search;
   if (failure) throw failure;
   const category = marketOf(search, categoryKey);
-  const { verdict, asIs, latest } = await weighMarket(idea, understanding, entities, category);
+  const { verdict, asIs, latest, silent } = await weighMarket(idea, understanding, entities, category);
   if (!category || !latest) return null;
   const lead = asIs?.lead;
   return {
@@ -209,7 +215,7 @@ export async function weekOf(typed: string, categoryKey?: string): Promise<Weekl
     verdict,
     lead: lead ? { name: lead.name, slug: lead.slug, share: percent(lead.share) } : null,
     taken: lead ? lead.share : TAKEN[verdict],
-    open: lead ? openness(lead.share) === "open" : verdict === "none",
+    open: lead ? openness(lead.share) === "open" : verdict === "none" && !silent,
   };
 }
 
@@ -258,6 +264,7 @@ export const weighAbroad = cache(async (
   }));
   return {
     ...splitBrands(brands, understanding),
+    thing: thingApart(understanding, category),
     unknown: untranslated(understanding, category, language, markets),
     /** Korean places and prices, left out here. */
     korean: said.keywords.filter((w) => !understanding.keywords.includes(w)),
