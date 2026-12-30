@@ -46,7 +46,7 @@ export function noteOf({ unknown, korean = [], missing, onlyWares }: Pick<PlaceF
   const words = [unknown, korean, missing].find((list) => list.length > 0);
   if (!words) return null;
   const them = `${quoted(words)}${particle(words.at(-1)!, "을", "를")}`;
-  if (words === unknown) return `${them} 번역하지 못해 빼고 찾았습니다.`;
+  if (words === unknown) return `${them} 번역하지 못해 빼고 찾았습니다. 오타가 없는지 확인해 주세요.`;
   if (words === korean) return `한국에만 맞는 ${them} 빼고 찾았습니다.`;
   return `${them} 묻는 질문이 없어, 답변에 언급된 것만 확인했습니다.`;
 }
@@ -118,6 +118,7 @@ function Evidence({
   others,
   silent,
   thing,
+  same,
   measured,
 }: {
   place: PlaceKey;
@@ -127,13 +128,15 @@ function Evidence({
   others: ScoredBrand[] | null;
   silent: string | null;
   thing: string | null;
+  /** Whether `brands` are the idea itself, not only like it. */
+  same: boolean;
   measured: string;
 }) {
   const name = PLACES[place];
   return (
     <>
       <h3 className="font-bold lg:text-xl">
-        {silent ? `${market.name_ko} 브랜드 (‘${silent}’${particle(silent, "을", "를")} 다루는지는 확인되지 않음)` : others ? `${name}에서 찾은 ${brands.length}곳` : thing ? `${name}에서 ‘${thing}’${particle(thing, "이", "가")} 언급된 브랜드` : `${name}의 유사한 ${market.name_ko} 브랜드`}
+        {silent ? `${market.name_ko} 브랜드 (‘${silent}’${particle(silent, "을", "를")} 다루는지는 확인되지 않음)` : others ? `${name}에서 찾은 ${same ? "똑같은" : "비슷한"} 브랜드 ${brands.length}곳` : thing ? `${name}에서 ‘${thing}’${particle(thing, "이", "가")} 언급된 브랜드` : `${name}의 유사한 ${market.name_ko} 브랜드`}
       </h3>
       <ul className="mt-1 gap-x-12 md:grid md:grid-cols-2">
         {brands.map((b) => (
@@ -142,7 +145,7 @@ function Evidence({
               <span lang={place} className="min-w-0 break-keep">
                 <BrandLink brand={b} place={place} />
               </span>
-              {others && (
+              {others && !same && (
                 <span className="shrink-0 text-base font-medium tabular-nums">일치도 {b.fit}%</span>
               )}
             </div>
@@ -200,7 +203,7 @@ export function Place({
       more={silent ? "같은 시장 보기" : withQuotes ? "AI 답변 보기" : "모두 보기"}
       said={
         (withQuotes || brands.length > FIRST || Boolean(others?.length)) && (
-          <Evidence {...{ place, market, brands, others, silent, thing, measured }} />
+          <Evidence {...{ place, market, brands, others, silent, thing, measured, same: finding.verdict === "exists" }} />
         )
       }
     >
@@ -212,7 +215,7 @@ export function Place({
               ? `‘${silent}’${particle(silent, "을", "를")} 번역하지 못했습니다.`
               : `‘${silent}’${particle(silent, "을", "를")} 다루는 브랜드가 나오지 않았습니다.`
             : rated
-            ? "일치도"
+            ? finding.verdict === "exists" ? "똑같은 브랜드" : "비슷한 브랜드, 일치도"
             : brands.length > 0
               ? thing ? `‘${thing}’${particle(thing, "이", "가")} 언급된 브랜드` : `유사한 ${market.name_ko}`
               : `소개할 만한 ${market.name_ko} 브랜드도 찾지 못했습니다.`}
@@ -224,7 +227,7 @@ export function Place({
               <span lang={place} className="line-clamp-2 [display:-webkit-inline-box] max-w-full align-bottom break-keep">
                 <BrandLink brand={b} place={place} />
               </span>
-              {rated && <span className="text-muted tabular-nums"> {b.fit}%</span>}
+              {rated && finding.verdict !== "exists" && <span className="text-muted tabular-nums"> {b.fit}%</span>}
             </li>
           ))}
         </ul>

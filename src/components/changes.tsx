@@ -77,20 +77,23 @@ export function Changes({
   asIs,
   variants,
   week,
+  exists,
 }: {
   original: string;
   asIs: Variant | null;
   variants: Variant[];
   week: string;
+  /** The idea is already there, so something about it has to change. */
+  exists: boolean;
 }) {
   if (!asIs && variants.length === 0) return null;
   return (
-    <section aria-labelledby="directions" className="page-width pt-7 lg:pt-10">
+    <section aria-labelledby="directions" className="mt-14 lg:mt-20">
       <h2 id="directions" className="text-2xl leading-snug font-black tracking-tight text-balance lg:text-4xl">
-        {variants.some((v) => v.openness === "open") ? "아직 빈자리가 많은 방향" : "조금 바꿔 볼 방향"}
+        {exists ? "겹친다면, 바꿔 볼 방향" : "다른 방향도 본다면"}
       </h2>
       <p className="mt-1.5 text-pretty text-muted">
-        의자 10개 가운데 1위 브랜드가 앉은 자리입니다. 빈 의자가 많은 방향부터 보여드립니다.
+        ‘{original}’ 대신, 같은 시장에서 사람들이 찾는 다른 아이템입니다. 의자 10개 가운데 1위 브랜드가 앉은 자리입니다. 빈 의자가 많은 방향부터 보여드립니다.
       </p>
       <div className="mt-1">
         <MoreList

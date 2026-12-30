@@ -103,9 +103,9 @@ export function latestChanges({
   const rankings = ranking.week_start === week ? ranking.rankings : [];
 
   const fresh = newcomers(latest, rankings);
-  const { close, verdict } = splitBrands(brands, understanding);
+  const { near, verdict } = splitBrands(brands, understanding);
   const before = splitBrands(brands.filter((b) => !fresh.has(b.id)), understanding).verdict;
-  const joined = close.filter((b) => fresh.has(b.id)).map(named);
+  const joined = near.filter((b) => fresh.has(b.id)).map(named);
   const changes: Change[] = [];
   if (verdict !== before) {
     changes.push({ kind: "verdict", from: before, to: verdict, brands: joined });
@@ -113,7 +113,7 @@ export function latestChanges({
     changes.push({ kind: "joined", brands: joined });
   }
 
-  const closest = new Set(close.map((b) => b.id));
+  const closest = new Set(near.map((b) => b.id));
   const climbed = rankings.flatMap((r) => {
     const from = r.previous_rank;
     if (!closest.has(r.id) || from === null) return [];

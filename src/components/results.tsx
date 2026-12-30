@@ -32,6 +32,15 @@ const BUTTON =
 const READING =
   "page-width grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pt-3.5 text-[0.9375rem] lg:flex lg:pt-5 lg:text-base";
 
+/** What the visitor came to know, so its answer comes before anything else. */
+const Question = () => (
+  <div className="bg-sky">
+    <h2 className="page-width pt-7 pb-4 text-2xl leading-snug font-black tracking-tight lg:pt-10 lg:pb-6 lg:text-4xl">
+      똑같은 게 이미 있을까
+    </h2>
+  </div>
+);
+
 /** What an answer page looks like before its answers are in, so nothing jumps when they come. */
 export function ResultsPending() {
   return (
@@ -44,6 +53,7 @@ export function ResultsPending() {
           <span className="my-1 w-24 rounded-lg bg-background/45 motion-safe:animate-pulse" />
         </div>
       </div>
+      <Question />
       <Seats>
         {(["ko", "en", "ja"] as const).map((place) => (
           <PlacePending key={place} place={place} state={LOOKING} looking />
@@ -60,18 +70,15 @@ function Reading({
   market,
   others,
   hrefOf,
-  apart,
 }: {
   understanding: Understanding;
   weights: Weight[];
   market: CategoryRef;
   others: CategoryRef[];
   hrefOf: (key: string) => React.ComponentProps<typeof Link>["href"];
-  /** Whether something else than the chairs, which bring their own sky, comes below. */
-  apart: boolean;
 }) {
   return (
-    <div className={`bg-sky ${apart ? "pb-4 lg:pb-6" : ""}`}>
+    <div className="bg-sky">
       <dl className={READING}>
         <dt className="shrink-0 text-muted">읽은 방법</dt>
         <dd className="flex flex-wrap gap-x-3">
@@ -140,8 +147,8 @@ export async function Results({
     return (
       <Message>
         <Notice>
-          적은 말만으로는 어떤 시장의 아이템인지 정하지 못했습니다. 아래에서 가까운 시장을 고르면 바로
-          찾아봅니다.
+          적은 말만으로는 어떤 시장의 아이템인지 정하지 못했습니다. 오타가 없다면, 아래에서 가까운 시장을
+          고르면 바로 찾아봅니다.
         </Notice>
         <MarketPicker index={search.index} query={{ q: original, ...(from && { from }) }} />
         <Tips />
@@ -167,27 +174,23 @@ export async function Results({
       <Reading
         understanding={understanding}
         weights={weights}
-        apart={asIs !== null || variants.length > 0}
         market={selected}
         others={categories.filter((c) => c.key !== selected.key)}
         hrefOf={(c) => ({ pathname: "/item", query: { q: original, ...(from && { from }), c } })}
       />
       {search.guessed && selected.key === categories[0]?.key && (
-        <details className="page-width pt-4">
-          <summary className="py-2">
-            처음 보는 말이라 시장을 짐작했습니다. <strong>다르면 직접 고르기</strong>
-          </summary>
-          <div className="pt-4">
-            <MarketPicker index={search.index} query={{ q: original, ...(from && { from }) }} />
-          </div>
-        </details>
+        <div className="bg-sky">
+          <details className="page-width pt-2">
+            <summary className="py-2">
+              처음 보는 말이라 시장을 짐작했습니다. <strong>다르면 직접 고르기</strong>
+            </summary>
+            <div className="mt-2 rounded-2xl bg-background px-5 pt-5">
+              <MarketPicker index={search.index} query={{ q: original, ...(from && { from }) }} />
+            </div>
+          </details>
+        </div>
       )}
-      <Changes original={original} asIs={asIs} variants={variants} week={market.week} />
-      {(asIs || variants.length > 0) && (
-        <h2 className="page-width pt-10 pb-4 text-2xl leading-snug font-black tracking-tight lg:pt-14 lg:text-4xl">
-          지금 아이템은 이미 있을까
-        </h2>
-      )}
+      <Question />
       <Seats key={selected.key}>
         <Place
           place="ko"
@@ -250,12 +253,14 @@ export async function Results({
           <KeepIdea
             item={{ name: idea, ...(selected.key !== categories[0]?.key && { market: selected.key }) }}
           />
-          {showAbroad && (
-            <Suspense key={`${selected.key}-directions`} fallback={null}>
-              <AbroadDirections asked={asked} original={original} />
-            </Suspense>
-          )}
         </section>
+
+        <Changes original={original} asIs={asIs} variants={variants} week={market.week} exists={verdict === "exists"} />
+        {showAbroad && (
+          <Suspense key={`${selected.key}-directions`} fallback={null}>
+            <AbroadDirections asked={asked} original={original} />
+          </Suspense>
+        )}
 
         <div className="mt-14">
           {detail ? (

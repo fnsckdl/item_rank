@@ -348,11 +348,15 @@ export function splitBrands(brands: ScoredBrand[], { core, features, isProduct, 
     .slice(0, 10);
   // A service is described across an answer, so its words need not share a sentence.
   // GenRank's meaning match rarely passes 80, so 70 already means the same service.
-  const same = covering.some(
-    (b) =>
-      (b.score >= 95 && (b.bond !== "apart" || !isProduct)) ||
-      (!isProduct && b.alike >= 70 && b.matched.length > 0),
-  );
-  const verdict: Verdict = same && !onlyWares ? "exists" : covering.length > 0 ? "similar" : "none";
-  return { close, rivals, verdict, silent };
+  const isSame = (b: ScoredBrand) =>
+    (b.score >= 95 && (b.bond !== "apart" || !isProduct)) ||
+    (!isProduct && b.alike >= 70 && b.matched.length > 0);
+  if (!onlyWares && covering.some(isSame)) {
+    // The very same thing is out there: what is only like it steps back among the others.
+    const same = covering.filter(isSame).sort((a, b) => b.fit - a.fit);
+    const like = close.filter((b) => !isSame(b));
+    return { close: same.slice(0, 10), rivals: [...like, ...rivals].slice(0, 10), near: close, verdict: "exists" as Verdict, silent };
+  }
+  const verdict: Verdict = covering.length > 0 ? "similar" : "none";
+  return { close, rivals, /** The same and the like of it together. */ near: close, verdict, silent };
 }

@@ -34,7 +34,7 @@ export function conclude({
       return {
         title: "이미 있지만, 독차지한 브랜드는 없습니다",
         text: `가장 자주 나온 ${lead.name}도 AI 답변의 ${share}%입니다. 그대로 시작할 틈이 있는지 먼저 살펴보세요.${
-          canChange ? " 더 좁히고 싶으면 위의 방향에서 바꿔 볼 수 있습니다." : ""
+          canChange ? " 더 좁히고 싶으면 아래의 방향에서 바꿔 볼 수 있습니다." : ""
         }`,
       };
     }
@@ -61,7 +61,7 @@ export function conclude({
   if (korea === "similar") {
     return {
       title: "똑같은 건 찾지 못했습니다",
-      text: `비슷한 브랜드와 정말 다른지 확인하세요.${canChange ? " 다른 점이 작다면 위의 방향으로 바꿔 보세요." : ""}`,
+      text: `비슷한 브랜드와 정말 다른지 확인하세요.${canChange ? " 다른 점이 작다면 아래의 방향으로 바꿔 보세요." : ""}`,
     };
   }
   return {

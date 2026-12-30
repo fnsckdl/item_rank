@@ -338,7 +338,7 @@ export function describeAbroad(
   translate: (noun: string) => string[] | null,
 ): string[] | null {
   if (!/[가-힣]$/.test(phrase) || !DESCRIBES.has((phrase.charCodeAt(phrase.length - 1) - 0xac00) % 28)) return null;
-  const lacking = phrase.match(/^(\S+) (없는|적은)$/);
+  const lacking = phrase.match(/^(\S+?)(?:이|가)? (없는|적은|안 (?:들어간|들어가는|넣은|쓴))$/);
   if (lacking) {
     const [, noun, how] = lacking;
     const special = MISSING.find(([re]) => re.test(noun))?.[1][language];

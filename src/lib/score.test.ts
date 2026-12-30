@@ -130,9 +130,11 @@ test("무선 counts only when it describes the 펜슬", () => {
     said("B", "펜슬 수리를 합니다."),
     said("C", "무선 청소기 수리를 합니다."),
   ]);
-  assert.deepEqual(r.close.map((b) => b.name), ["A", "B"]);
-  assert.ok(r.close[0].fit > r.close[1].fit);
-  assert.deepEqual(r.rivals.map((b) => b.name), ["C"]);
+  // Once the very same is found, what is only like it steps back.
+  assert.deepEqual([r.verdict, r.close.map((b) => b.name)], ["exists", ["A"]]);
+  assert.deepEqual(r.rivals.map((b) => b.name), ["B", "C"]);
+  assert.deepEqual(r.near.map((b) => b.name), ["A", "B"]);
+  assert.ok(r.near[0].fit > r.near[1].fit);
 });
 
 test("how the job is done takes its weight from the job, not from the object", () => {

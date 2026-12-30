@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Tips } from "@/components/help";
-import { Message, Notice } from "@/components/feedback";
+import { Browse } from "@/components/browse";
+import { Message, Notice, Skeleton } from "@/components/feedback";
 import { IdeaForm } from "@/components/idea-form";
 import { StarButton } from "@/components/keep-button";
 import { Results, ResultsPending } from "@/components/results";
-import { MIN_IDEA, normalizeIdea, stripRequest } from "@/lib/idea";
+import { MIN_IDEA, normalizeIdea, saysNothing, stripRequest } from "@/lib/idea";
 import { SITE_NAME, titleOf } from "@/lib/site";
 
 type Props = PageProps<"/item">;
@@ -67,6 +68,18 @@ async function Item({ searchParams }: Props) {
     );
   }
   const name = stripRequest(idea);
+  if (saysNothing(name)) {
+    return (
+      <>
+        <Search idea={idea} />
+        <Message>
+          <Suspense fallback={<Skeleton label="분야를 불러오는 중입니다" rows={6} />}>
+            <Browse />
+          </Suspense>
+        </Message>
+      </>
+    );
+  }
   const market = typeof c === "string" ? c : undefined;
   return (
     <>

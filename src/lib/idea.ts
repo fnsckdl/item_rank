@@ -88,6 +88,12 @@ export function stripRequest(text: string): string {
   return idea.length >= MIN_IDEA ? idea : text;
 }
 
+const NOTHING =
+  /^(내|나의|우리|새(?!\s?앱)|새로운|신규|좋은|요즘|뜨는|유망한?|소자본|1인|창업|사업|스타트업|장사|아이[템탬텝텐]|아이디어(?!\s?(앱|어플|플랫폼|서비스))|상품|제품|물건|서비스|앱|어플|플랫폼|가게|매장|업체|회사|브랜드|용?\s)+$/;
+
+/** Whether an idea leaves out what it is, like 창업 아이템. Then every field is shown instead of one market. */
+export const saysNothing = (idea: string) => NOTHING.test(idea);
+
 // First halves of common compounds: 무선이어폰, 수제버거, 중고명품.
 const PREFIXES = [
   "무선", "유선", "휴대용", "전기", "전동", "수제", "중고", "무인", "비건", "저당", "제로", "무설탕",

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Entity } from "./genrank.ts";
-import { GOODS } from "./goods.ts";
+import { APPS, GOODS } from "./goods.ts";
 import {
   buildQueries, extractKeywords, mergeEntities, normalizeIdea,
-  guessSplit, isApp, respace, stripRequest, vocabularyOf, understand,
+  guessSplit, isApp, respace, stripRequest, vocabularyOf, saysNothing, understand,
 } from "./idea.ts";
 
 const ref = (key: string) => ({ key, name_ko: key, name_en: key, name_ja: null, level: 3 });
@@ -208,3 +208,9 @@ test("a known thing is read whole, and so is what can be done with it", () => {
   assert.deepEqual(extractKeywords("먹을 수 있는 숟가락"), ["먹을 수 있는", "숟가락"]);
 });
 
+
+test("an idea has to say what it is", () => {
+  for (const idea of ["창업 아이템", "창업 아이텝", "창업아이템", "새로운 사업 아이디어", "앱"]) assert.ok(saysNothing(idea), idea);
+  for (const word of [...GOODS.keys(), ...[...APPS.keys()].map((w) => `${w} 앱`)]) assert.ok(!saysNothing(word), word);
+  for (const idea of ["무인 매장", "앱 개발", "창업 컨설팅", "브랜드 디자인"]) assert.ok(!saysNothing(idea), idea);
+});

@@ -5,12 +5,12 @@
 const NOT_A_NEGATIVE = "마|내|전|심|정|경|주|과|부|티|동|양|성|산|착|락|녕";
 const NEGATIVE = new RegExp(
   "(?:(?<![가-힣])([가-힣]{1,6})\\s+)?" +
-    `(?<![가-힣])(?:안(?:\\s|(?!${NOT_A_NEGATIVE}))([가-힣]{1,5}(?:는|운|은|픈|한|쁜|린)|단|짠)|([가-힣]{1,5})지\\s?않(?:는|은))(?=\\s)` +
+    `(?<![가-힣])(?:(?:안(?:\\s|(?!${NOT_A_NEGATIVE}))|(덜)\\s)([가-힣]{1,5}(?:는|운|은|픈|한|쁜|린)|들어간|단|짠|쓴)|([가-힣]{1,5})지\\s?않(?:는|은))(?=\\s)` +
     "|(?<![가-힣])([가-힣]{2,6}?)(?:이|가)?\\s?(없는|없고|적은|적고)(?=\\s)",
   "g",
 );
 // Verbs that mean nothing without what they are said of: 냄새 안 나는.
-const LIGHT = /^(나|날리|생기|들어가|나오|묻어나|배|끼|남)$/;
+const LIGHT = /^(나|날리|생기|들어가|나오|묻어나|배|끼|남|넣|쓰)$/;
 
 interface Concept {
   /** Other ways to say the same. */
@@ -83,7 +83,7 @@ export function negationOf(phrase: string): Negation | null {
   if (cached !== undefined) return cached;
 
   const missing = phrase.match(/^(\S+) (?:없는|적은)$/);
-  const direct = phrase.match(/^(?:(\S+) )?안 (\S+)$/);
+  const direct = phrase.match(/^(?:(\S+) )?(?:안|덜) (\S+)$/);
   const formal = phrase.match(/^(?:(\S+) )?(\S+)지 않[는은]$/);
   let result: Negation | null = null;
   if (missing || direct || formal) {
@@ -91,7 +91,7 @@ export function negationOf(phrase: string): Negation | null {
     const base = direct ? baseOf(direct[2]) : (formal?.[2] ?? "");
     const spoken = (direct && direct[2].slice(0, -1)) || base;
     const short = spoken.length > 1 ? spoken.slice(0, -1) : spoken;
-    const denied = base ? `안\\s?(?:${short}${short.length === 1 ? `|${base}` : ""})|${base}지\\s?(?:도\\s?|는\\s?)?않` : "";
+    const denied = base ? `안\\s?(?:${short}${short.length === 1 ? `|${base}` : ""}${direct ? `|${direct[2]}` : ""})|${base}지\\s?(?:도\\s?|는\\s?)?않` : "";
     const concept = CONCEPTS.find(([re]) => re.test(phrase))?.[1];
     const parts =
       missing || LIGHT.test(base)
@@ -130,14 +130,14 @@ export function spaceNegatives(idea: string): string {
 /** Takes the negative features out of an idea, leaving a NEG0-like token in their place. */
 export function takeNegatives(idea: string): { rest: string; phrases: Map<string, string> } {
   const phrases = new Map<string, string>();
-  const rest = idea.replace(NEGATIVE, (whole, before, modifier, formal, lacking, how) => {
+  const rest = idea.replace(NEGATIVE, (whole, before, less, modifier, formal, lacking, how) => {
     const token = `NEG${phrases.size}`;
     if (lacking) {
       phrases.set(token, `${lacking} ${how.startsWith("적") ? "적은" : "없는"}`);
       return token;
     }
     const base = modifier ? baseOf(modifier) : formal;
-    const core = modifier ? `안 ${modifier}` : `${formal}지 않는`;
+    const core = modifier ? `${less ?? "안"} ${modifier}` : `${formal}지 않는`;
     // 물에, 냄새 and 털 belong to the phrase; 대나무 in 대나무 안 젖는 휴지 is its own feature.
     const joins = before && (before.length === 1 || /(에|이|가)$/.test(before) || LIGHT.test(base));
     phrases.set(token, joins ? `${before} ${core}` : core);

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_KR } from "next/font/google";
+import { Guide } from "@/components/guide";
 import { Install } from "@/components/install";
 import { TopBar } from "@/components/top-bar";
 import { APP_NAME, SITE_LINE, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -44,7 +45,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               GenRank.com
             </a>
           </p>
-          <Install />
+          <div className="flex gap-x-5">
+            <Guide />
+            <Install />
+          </div>
         </footer>
       </body>
     </html>

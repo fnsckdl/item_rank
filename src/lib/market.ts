@@ -27,6 +27,9 @@ const ASIDE = 0.5;
 const NOT_A_MARKET =
   /^(animals|people|concepts|orgs|content-(film|tv|music)|events-(sports|professional|cultural|awards|gaming|life)|places-(cities|travel|realestate)|activities-(learning|social))|^[^-]+$/;
 
+/** Whether anybody could open a business in it. */
+export const isMarket = ({ key }: CategoryRef) => !NOT_A_MARKET.test(key);
+
 // Words in the names of markets that alone name none: 도구 is in 16 of them.
 const VAGUE = new Set(
   (
