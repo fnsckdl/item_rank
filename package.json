@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "model": "node scripts/get-model.mjs",
+    "vectors": "node --experimental-transform-types --no-warnings scripts/build-vectors.mjs",
+    "predev": "npm run model",
     "dev": "next dev",
+    "prebuild": "npm run model",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,8 +15,10 @@
     "check:api": "node --env-file=.env.local scripts/check-genrank.mjs"
   },
   "dependencies": {
+    "@huggingface/tokenizers": "0.3.0",
     "garu-ko": "0.15.8",
     "next": "16.5.3",
+    "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"

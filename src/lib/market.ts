@@ -2,6 +2,7 @@ import type { Category, CategoryRef, Entity } from "./genrank";
 import { GLOSSARY } from "./glossary.ts";
 import { APPS, GOODS, sameAs, type Good } from "./goods.ts";
 import { isOneNoun, parse, phraseOf, tidy } from "./grammar.ts";
+import type { Near } from "./nearest.ts";
 import { ACTIONS, SHORT_THING, WHOLE, compact, isApp, isFaint, understand, type Understanding } from "./idea.ts";
 
 // Finds the GenRank markets an idea competes in, from the names of the markets, from our own
@@ -437,6 +438,36 @@ function namedIn(idea: string, core: string | null, categories: Category[]): Hit
       const fits = app === key.startsWith("software-");
       return { word, markets: [key], weight: !itself || gear ? ASIDE : fits ? TOGETHER : app ? ASIDE : 1.5 };
     });
+}
+
+/** The word to compare by meaning: 라부부 whole, where only 부부 was read as the thing. */
+export function wholeWord(idea: string, core: string | null): string | null {
+  if (!core) return null;
+  // AI 글래스 is no 글래스 and 제로 소다 no 소다, so a short idea is compared in full.
+  const joined = idea.replace(/\s+/g, "");
+  if (!isApp(idea) && joined.length <= 8) return joined;
+  const word = idea.split(/\s+/).findLast((w) => w.includes(core))?.replace(/(?<=..)(을|를|은|는|의|으로)$/, "");
+  return word && !/(앱|어플|플랫폼|서비스|사이트)$/.test(word) ? word : core;
+}
+
+/**
+ * The markets of the nearest listed words. Hiding each listed word in turn, they were right about
+ * two times in three when this near and this much of one mind. Below that they only speak
+ * for a market GenRank found as well: by itself 제로소다 would be a 세제.
+ */
+export function matchNear(
+  word: string,
+  { closest, markets }: { closest: number; markets: Near[] },
+  found: CategoryRef[],
+  categories: Category[],
+): CategoryMatch[] {
+  if (closest < 0.45) return [];
+  return markets.flatMap(({ key, share }) => {
+    const sure = closest >= 0.6 && share >= 0.55;
+    const live = categories.filter((c) => c.key === key && c.brands > 0);
+    if (live.length === 0 || !(sure || (share >= 0.1 && found.some((c) => c.key === key)))) return [];
+    return [{ query: word, categories: live, listed: sure ? 1.5 * share : share }];
+  });
 }
 
 /** The markets our own lists give an idea: where the thing is sold, or what rival apps do. */

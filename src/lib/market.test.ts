@@ -3,7 +3,7 @@ import test from "node:test";
 import type { Category, Entity } from "./genrank.ts";
 import { APPS, GOODS, sameAs } from "./goods.ts";
 import { extractKeywords, respace, understand, vocabularyOf } from "./idea.ts";
-import { isMarketOf, matchList, matchNames, rankCategories } from "./market.ts";
+import { isMarketOf, matchList, matchNames, matchNear, rankCategories, wholeWord } from "./market.ts";
 
 const category = (key: string, score = 0, brands = 10): Category => ({
   key, name_ko: key, name_en: key, name_ja: null, level: 3,
@@ -253,4 +253,22 @@ test("every listed word has a market and a name abroad", () => {
   for (const [word, { markets, en, ja }] of [...GOODS, ...APPS]) {
     assert.ok(markets.length > 0 && [...markets, ...en, ...ja].every((t) => t && t === t.trim()), word);
   }
+});
+
+test("a new word is compared in full, not by the part that was read", () => {
+  assert.equal(wholeWord("라부부", "부부"), "라부부");
+  assert.equal(wholeWord("AI 글래스", "글래스"), "AI글래스");
+  assert.equal(wholeWord("혼자 사는 사람을 위한 두피스케일러를", "두피스케"), "두피스케일러");
+  assert.equal(wholeWord("도파민 디톡스 앱", "디톡스"), "디톡스");
+  assert.equal(wholeWord("라부부", null), null);
+});
+
+test("nearness decides alone only when it is sure, and else needs GenRank to agree", () => {
+  const soap = category("products-home-cleaning"), drinks = category("products-food-softdrinks");
+  const near = (closest: number, share: number) => ({ closest, markets: [{ key: soap.key, share }, { key: drinks.key, share: 0.18 }] });
+  const keys = (matches: ReturnType<typeof matchNear>) => matches.flatMap((m) => m.categories.map((c) => c.key));
+  assert.deepEqual(keys(matchNear("제로소다", near(0.53, 0.7), [], [soap, drinks])), []);
+  assert.deepEqual(keys(matchNear("제로소다", near(0.53, 0.7), [drinks], [soap, drinks])), [drinks.key]);
+  assert.deepEqual(keys(matchNear("새말", near(0.8, 0.7), [], [soap, drinks])), [soap.key]);
+  assert.deepEqual(keys(matchNear("새말", near(0.3, 0.7), [soap], [soap, drinks])), []);
 });

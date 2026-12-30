@@ -7,9 +7,11 @@
 1. `.env.example`을 `.env.local`로 복사하고 `GENRANK_API_KEY`를 채운다.
 2. `npm install`
 3. `npm run check:api`로 키를 확인한다. (API 1회 사용)
-4. `npm run dev` 후 http://localhost:3000
+4. `npm run dev` 후 http://localhost:3000. 처음 한 번 뜻을 비교하는 모델(135MB)을 `models/`에 내려받는다.
 
-테스트는 `npm test`로 실행한다.
+테스트는 `npm test`로 실행한다. `src/lib/words/`의 단어를 바꾸면 `npm run vectors`로 `assets/words.vec`을 다시 만든다.
+
+목록에 없는 새말은 서버 안에서 도는 multilingual-e5-small(MIT, Xenova의 ONNX 변환본)로 뜻이 가까운 단어의 시장을 찾는다. 아주 가까울 때만 혼자 시장을 정하고, 아니면 GenRank도 찾은 시장에만 힘을 보탠다. 유행어와 고유명사는 자주 틀리므로, 짐작한 시장은 화면에 짐작이라고 밝힌다.
 
 ## 화면
 

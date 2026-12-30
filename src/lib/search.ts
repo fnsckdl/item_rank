@@ -42,7 +42,8 @@ import {
   without,
   type Understanding,
 } from "./idea";
-import { isMarketOf, isShop, matchList, matchNames, namesOf, rankCategories } from "./market";
+import { isMarketOf, isShop, matchList, matchNames, matchNear, namesOf, rankCategories, wholeWord } from "./market";
+import { nearestMarkets } from "./nearest";
 import { askedAsIs, variantsOf } from "./variants";
 import { describeAll, scoreBrands, splitBrands, weigh, weighByMarket } from "./score";
 import { isKoreanOnly, telling } from "./telling";
@@ -69,13 +70,18 @@ export async function searchIdea(typed: string) {
     const { phrase, specific } = buildQueries(idea, understanding);
     // A market we have listed, or one named after the thing itself (커피), needs no search.
     const listed = matchList(idea, understanding, index);
-    const sure = listed.some((m) => (m.listed ?? 0) >= 1);
+    const sure = listed.some(
+      // 전자담배 is no app, so that an app against 담배 is listed settles nothing.
+      (m) => (m.listed ?? 0) >= 1 && (isApp(idea) || m.categories.some((c) => !c.key.startsWith("software-"))),
+    );
     const named =
       sure || (core !== null && !isApp(idea) && index.some((c) => c.brands > 0 && isMarketOf(c, core)));
-    const [byMeaning, bySpecific] = await Promise.all([
+    const word = named ? null : wholeWord(idea, core);
+    const [byMeaning, bySpecific, near] = await Promise.all([
       // GenRank finds other brands for 인공지능 than for AI, though they mean the same.
       attempt(searchEntities("ko", idea.replace(/인공지능(?=\s)/g, "AI"))),
       named ? null : attempt(searchCategories("ko", specific)),
+      word ? nearestMarkets(word, isApp(idea)) : null,
     ]);
 
     let entities = mergeEntities([byMeaning?.entities ?? []]);
@@ -100,7 +106,14 @@ export async function searchIdea(typed: string) {
     if (byPhrase) entities = mergeEntities([byPhrase.entities]);
     if (bySubject) matches.push({ query: core!, categories: bySubject.categories });
     if (byPhrase || bySubject) categories = rankCategories(matches, entities, idea);
-    return { idea, understanding, entities, categories };
+    if (word && near) {
+      const nearby = matchNear(word, near, categories, index);
+      if (nearby.length > 0) categories = rankCategories([...matches, ...nearby], entities, idea);
+    }
+    // Neither listed nor named after a word of the idea, so the visitor is told it is a guess.
+    const [top] = categories;
+    const guessed = !named && Boolean(top) && !keywords.some((k) => isMarketOf(top, k));
+    return { idea, understanding, entities, categories, guessed };
   };
 
   const spaced = respace(typed, vocabularyOf(index)).slice(0, MAX_IDEA);

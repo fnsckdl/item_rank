@@ -1,14 +1,21 @@
 import type { NextConfig } from "next";
 
+// What comparing words by meaning needs: the model, the runtime and our vectors.
+const MEANING = [
+  "./models/e5-small/**",
+  "./assets/words.vec",
+  "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}",
+];
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   // The Korean analyzer reads its model from its own folder.
-  serverExternalPackages: ["garu-ko"],
+  serverExternalPackages: ["garu-ko", "onnxruntime-web"],
   outputFileTracingIncludes: {
     "/": ["./node_modules/garu-ko/{pkg,models}/**"],
-    "/item": ["./node_modules/garu-ko/{pkg,models}/**"],
-    "/api/weekly": ["./node_modules/garu-ko/{pkg,models}/**"],
+    "/item": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
+    "/api/weekly": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
     "/og": ["./node_modules/garu-ko/{pkg,models}/**", "./assets/*.ttf"],
   },
   partialPrefetching: true,

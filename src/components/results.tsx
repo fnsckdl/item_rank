@@ -172,6 +172,16 @@ export async function Results({
         others={categories.filter((c) => c.key !== selected.key)}
         hrefOf={(c) => ({ pathname: "/item", query: { q: original, ...(from && { from }), c } })}
       />
+      {search.guessed && selected.key === categories[0]?.key && (
+        <details className="page-width pt-4">
+          <summary className="py-2">
+            처음 보는 말이라 시장을 짐작했습니다. <strong>다르면 직접 고르기</strong>
+          </summary>
+          <div className="pt-4">
+            <MarketPicker index={search.index} query={{ q: original, ...(from && { from }) }} />
+          </div>
+        </details>
+      )}
       <Changes original={original} asIs={asIs} variants={variants} week={market.week} />
       {(asIs || variants.length > 0) && (
         <h2 className="page-width pt-10 pb-4 text-2xl leading-snug font-black tracking-tight lg:pt-14 lg:text-4xl">
