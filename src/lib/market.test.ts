@@ -108,6 +108,7 @@ test("what it is made for can move a thing to another market", () => {
     ["강아지 미용실", "services-pets-grooming"],
     ["강아지 빵", "products-pets-dog-food"],
     ["유모차 커버", "products-baby-strollers"],
+    ["반려견 유모차", "products-pets-walking"],
     ["소아 치과", "services-health-pediatrics"],
     ["중고 노트북", "software-ecommerce-secondhand"],
   ]);

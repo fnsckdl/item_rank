@@ -1,15 +1,15 @@
 import type { Shop } from "@/lib/shops";
 import { PLACES } from "./place";
 
-/** Links to look for the thing on sale, for what GenRank does not list. */
+/** Right below "not found": where to look with one's own eyes for what GenRank does not list. */
 export function Shops({ shops }: { shops: Shop[] }) {
   if (shops.length === 0) return null;
   return (
-    <div className="mt-6">
-      <h3 className="font-bold lg:text-xl">쇼핑몰에서 직접 확인하기</h3>
+    <div className="mt-7">
+      <h3 className="font-bold lg:text-xl">찾지 못했어도 팔리고 있을 수 있습니다. 직접 확인해 보세요</h3>
       <ul className="mt-2 flex flex-wrap gap-2">
         {shops.map(({ place, name, words, url }) => (
-          <li key={place}>
+          <li key={name}>
             <a
               href={url}
               target="_blank"

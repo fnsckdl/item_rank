@@ -227,7 +227,7 @@ export async function weekOf(typed: string, categoryKey?: string): Promise<Weekl
   const { idea, understanding, entities, failure } = search;
   if (failure) throw failure;
   const category = marketOf(search, categoryKey);
-  const { verdict, asIs, latest, silent } = await weighMarket(idea, understanding, entities, category);
+  const { verdict, asIs, latest, silent, rivals } = await weighMarket(idea, understanding, entities, category);
   if (!category || !latest) return null;
   const lead = asIs?.lead;
   return {
@@ -236,7 +236,7 @@ export async function weekOf(typed: string, categoryKey?: string): Promise<Weekl
     verdict,
     lead: lead ? { name: lead.name, slug: lead.slug, share: percent(lead.share) } : null,
     taken: lead ? lead.share : TAKEN[verdict],
-    open: lead ? openness(lead.share) === "open" : verdict === "none" && !silent,
+    open: lead ? openness(lead.share) === "open" : verdict === "none" && !silent && rivals.length > 0,
   };
 }
 
@@ -323,10 +323,17 @@ export async function analyzeIdea(idea: string, categoryKey: string) {
   };
 }
 
+/** In how many seconds looking again helps, when it soon does. */
+export function secondsToRetry(error: unknown): number | null {
+  if (!(error instanceof GenRankError)) return null;
+  if (error.code === "RATE_LIMITED") return (error.retryAfterSeconds ?? 60) + 1;
+  return error.status >= 503 ? 12 : null;
+}
+
 export function errorMessage(error: unknown, again = "검색해"): string {
   if (error instanceof GenRankError) {
     if (error.code === "RATE_LIMITED") {
-      return `요청이 몰려 잠시 멈췄습니다. ${error.retryAfterSeconds ?? 60}초 뒤에 다시 ${again} 주세요.`;
+      return "요청이 몰려 잠시 멈췄습니다.";
     }
     if (error.code === "QUOTA_EXCEEDED") {
       return (error.retryAfterSeconds ?? 0) > 24 * 60 * 60

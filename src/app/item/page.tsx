@@ -18,7 +18,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const idea = stripRequest(typed);
   const query = new URLSearchParams({ q: idea });
   const title = titleOf(idea);
-  const description = `${idea}: 한국, 북미, 일본에 이미 있는 브랜드와, 조금 바꾸면 들어갈 수 있는 방향을 GenRank.com 데이터로 확인했습니다.`;
+  const description = `${idea}: 한국, 북미, 일본에 똑같은 것이 이미 있는지, 바꾼다면 어떤 방향이 있는지 GenRank.com 데이터로 확인했습니다.`;
   const image = { url: `/og?${query}`, width: 1200, height: 630, alt: title };
   return {
     title,

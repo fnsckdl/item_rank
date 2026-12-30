@@ -3,10 +3,11 @@ import { conclude, type Finding } from "@/lib/conclusion";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
 import { unbroken } from "@/lib/lines";
-import { errorMessage, weighAbroad } from "@/lib/search";
+import { errorMessage, secondsToRetry, weighAbroad } from "@/lib/search";
 import { Changed } from "./changed";
 import { Actions, ASKED, ROW } from "./changes";
 import { GenRankLink } from "./genrank-link";
+import { Retry } from "./retry";
 import { noteOf, Notes, Place, PlacePending, PLACES } from "./place";
 
 export interface Asked {
@@ -41,15 +42,31 @@ export async function Abroad({ language, ...asked }: Asked & { language: AbroadL
 }
 
 /** The notes once both places abroad have answered, and why, where one could not be looked at. */
-export async function NotesWithAbroad({ korea, asked }: { korea: string | null; asked: Asked }) {
+export async function NotesWithAbroad({
+  korea,
+  asked,
+  retries,
+}: {
+  korea: string | null;
+  asked: Asked;
+  /** Whether to look again by itself; not where the page already does. */
+  retries: boolean;
+}) {
   const abroad = LANGUAGES.map(async (language) => ({
     place: language,
-    note: await look(asked, language).then(
-      (found) => (found ? noteOf(found) : `GenRank에 ${asked.category.name_ko} 자료가 없습니다.`),
-      errorMessage,
-    ),
+    ...(await look(asked, language).then(
+      (found) => ({ note: found ? noteOf(found) : `GenRank에 ${asked.category.name_ko} 자료가 없습니다.`, again: 0 }),
+      (error) => ({ note: errorMessage(error), again: secondsToRetry(error) ?? 0 }),
+    )),
   }));
-  return <Notes notes={[{ place: "ko", note: korea }, ...(await Promise.all(abroad))]} />;
+  const notes = await Promise.all(abroad);
+  const seconds = Math.max(...notes.map((n) => n.again));
+  return (
+    <>
+      <Notes notes={[{ place: "ko", note: korea }, ...notes]} />
+      {retries && seconds > 0 && <Retry seconds={seconds} />}
+    </>
+  );
 }
 
 type Korea = Omit<Parameters<typeof conclude>[0], "abroad">;

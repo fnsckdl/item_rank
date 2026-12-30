@@ -13,7 +13,7 @@ type PlaceKey = keyof typeof PLACES;
 const VERDICTS: Record<Verdict | "silent" | "unknown", { seating: Seating; says: string }> = {
   exists: { seating: "taken", says: "이미 있습니다" },
   similar: { seating: "similar", says: "비슷한 것만 찾았습니다" },
-  none: { seating: "free", says: "찾지 못했습니다" },
+  none: { seating: "free", says: "똑같은 건 찾지 못했습니다" },
   silent: { seating: "unknown", says: "자료를 찾지 못했습니다" },
   unknown: { seating: "unknown", says: "확인하지 못했습니다" },
 };
@@ -86,7 +86,7 @@ function Head({
       </div>
       <div className={`pt-3 lg:pt-4 ${seating === "free" ? "text-free-text" : ""}`}>
         <h2 className="text-xl leading-snug font-extrabold lg:text-3xl">{PLACES[place]}</h2>
-        <p className="text-sm font-bold text-balance lg:text-lg">{says}</p>
+        <p className="px-2 text-sm font-bold text-balance lg:px-0 lg:text-lg">{says}</p>
       </div>
     </>
   );
@@ -193,6 +193,8 @@ export function Place({
   const rated = close.length > 0;
   const brands = rated ? close : rivals;
   const others = rated ? rivals : null;
+  // Without a single brand of the kind, an empty chair would promise room nobody has seen.
+  const nothing = finding.verdict === "none" && brands.length === 0;
   const withQuotes = brands.some((b) => b.quote);
   const measured = measuredIn(week, place);
 
@@ -207,7 +209,7 @@ export function Place({
         )
       }
     >
-      <Head place={place} {...VERDICTS[unknown.length > 0 ? "unknown" : silent ? "silent" : finding.verdict]} />
+      <Head place={place} {...VERDICTS[unknown.length > 0 ? "unknown" : silent || nothing ? "silent" : finding.verdict]} />
       <div className="w-full pt-2 text-sm leading-relaxed lg:pt-3 lg:text-lg">
         <p className="text-muted lg:text-base">
           {silent

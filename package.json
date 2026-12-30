@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"src/lib/*.test.ts\"",
+    "warm": "node --no-warnings scripts/warm.mjs",
     "check:api": "node --env-file=.env.local scripts/check-genrank.mjs"
   },
   "dependencies": {

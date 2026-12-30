@@ -1,12 +1,14 @@
 import { io } from "next/cache";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { isSundayInKorea } from "@/lib/editions";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
 import { readAs, type Weight } from "@/lib/score";
+import { mayLook, visitorOf } from "@/lib/visits";
 import { shopsFor } from "@/lib/shops";
-import { errorMessage, marketOf, searchIdea, weighMarket } from "@/lib/search";
+import { errorMessage, marketOf, searchIdea, secondsToRetry, weighMarket } from "@/lib/search";
 import {
   Abroad,
   AbroadDirections,
@@ -21,6 +23,7 @@ import { Tips } from "./help";
 import { KeepIdea } from "./keep-button";
 import { MarketPicker } from "./market-picker";
 import { noteOf, Notes, Place, PlacePending } from "./place";
+import { Retry } from "./retry";
 import { Seats } from "./seats";
 import { Shops } from "./shops";
 
@@ -125,6 +128,15 @@ export async function Results({
   /** Asked for by hand; on other days than Sunday it comes by itself. */
   abroad: boolean;
 }) {
+  const visitor = visitorOf(await headers());
+  await io(); // the times of this visit, not of a page made ahead
+  if (visitor && !mayLook(visitor, idea)) {
+    return (
+      <Message>
+        <Notice>한 시간 동안 아이템을 많이 찾으셨습니다. 모두가 쓸 수 있도록 잠시 쉬었다가 다시 찾아 주세요.</Notice>
+      </Message>
+    );
+  }
   let search, weighed;
   try {
     search = await searchIdea(idea);
@@ -135,9 +147,11 @@ export async function Results({
     };
   } catch (error) {
     console.error("Search failed:", error);
+    const seconds = secondsToRetry(error);
     return (
       <Message>
         <Notice>{errorMessage(error)}</Notice>
+        {seconds !== null && <Retry seconds={seconds} />}
       </Message>
     );
   }
@@ -156,8 +170,8 @@ export async function Results({
     );
   }
 
+  const retry = failure ? secondsToRetry(failure) : null;
   const asked = { idea: search.idea, understanding, category: selected };
-  await io(); // the day of the visit, not of a page made ahead
   const showAbroad = abroad || !isSundayInKorea(new Date());
   const note = noteOf({ unknown: [], missing, onlyWares });
   const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0, silent };
@@ -228,9 +242,10 @@ export async function Results({
       </Seats>
 
       <div className="page-width">
+        {verdict !== "exists" && <Shops shops={shopsFor(search.idea, understanding, selected.key)} />}
         {showAbroad ? (
           <Suspense key={selected.key} fallback={<Notes notes={[{ place: "ko", note }]} />}>
-            <NotesWithAbroad korea={note} asked={asked} />
+            <NotesWithAbroad korea={note} asked={asked} retries={retry === null} />
           </Suspense>
         ) : (
           <Notes notes={[{ place: "ko", note }]} />
@@ -238,6 +253,7 @@ export async function Results({
         {Boolean(failure) && (
           <div className="mt-6">
             <Notice>일부 자료를 불러오지 못해 결과가 빠졌을 수 있습니다.</Notice>
+            {retry !== null && <Retry seconds={retry} />}
           </div>
         )}
 
@@ -249,7 +265,6 @@ export async function Results({
           ) : (
             <Conclusion {...korea} />
           )}
-          {verdict !== "exists" && <Shops shops={shopsFor(search.idea, understanding)} />}
           <KeepIdea
             item={{ name: idea, ...(selected.key !== categories[0]?.key && { market: selected.key }) }}
           />

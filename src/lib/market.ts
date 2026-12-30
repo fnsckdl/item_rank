@@ -181,6 +181,7 @@ const says = (...words: string[]) => new RegExp(`^(${words.join("|")})용?$`);
 const PETS: [RegExp, string][] = [
   [/^products-(fashion|vehicles)/, "products-pets-walking"],
   [/^products-baby-(toys|dolls|boardgames|educational)/, "products-pets-toys"],
+  [/^products-baby-(strollers|carriers)/, "products-pets-walking"], // 개모차
   [/^products-(beauty|home-bath)/, "products-pets-grooming"],
   [/^products-health/, "products-pets-health"],
   [/^products-(home-(furniture|bedding|mattresses|cleaning|paper)|baby-diapering)/, "products-pets-beds"],
