@@ -1,5 +1,6 @@
 import { says } from "./analysis.ts";
 import { BRANDS } from "./brands.ts";
+import { lookupDictionary } from "./dictionary.ts";
 import { GLOSSARY } from "./glossary.ts";
 import { APPS, GOODS } from "./goods.ts";
 import type { Understanding } from "./idea.ts";
@@ -68,7 +69,9 @@ export function translate(
     markets?.get(word)?.[language] ??
     describeAbroad(word, language, (noun) => translate(noun, language, markets)) ??
     countAbroad(word, language) ??
-    (LATIN.test(word) ? [word] : (compound(word, language) ?? kindOf(word, language)))
+    (LATIN.test(word)
+      ? [word]
+      : (lookupDictionary(word, language) ?? compound(word, language) ?? kindOf(word, language)))
   );
 }
 

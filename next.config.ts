@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 const MEANING = [
   "./models/e5-small/**",
   "./assets/words.vec",
+  "./assets/dict.tsv.gz",
   "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}",
 ];
 
