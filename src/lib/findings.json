@@ -1,0 +1,530 @@
+{
+ "findings": [
+  {
+   "idea": "시니어 데이팅 앱",
+   "market": {
+    "key": "software-social-dating",
+    "name": "데이팅 앱"
+   },
+   "places": {
+    "ko": {
+     "verdict": "similar",
+     "brands": [
+      {
+       "name": "Tinder",
+       "slug": "tinder-2"
+      },
+      {
+       "name": "범블",
+       "slug": "범블"
+      }
+     ],
+     "total": 10,
+     "quote": {
+      "text": "가볍게 많이 만나 보고 싶다면: Tinder, Bumble. 한 자료는 Tinder가 무료 등급만으로도 가장 큰 활성 사용자층과 빠른 만남 경로를 제공한다고 봤습니다.",
+      "model": "Claude Haiku 5.5"
+     },
+     "week": "2026-12-27"
+    },
+    "en": {
+     "verdict": "exists",
+     "brands": [
+      {
+       "name": "OurTime",
+       "slug": "ourtime"
+      }
+     ],
+     "total": 1,
+     "quote": {
+      "text": "OurTime — Built specifically for senior singles; simple interface and active user base 1 .",
+      "model": "Microsoft Copilot"
+     },
+     "week": "2026-11-29"
+    },
+    "ja": {
+     "verdict": "exists",
+     "brands": [
+      {
+       "name": "ラス恋",
+       "slug": "ラス恋"
+      },
+      {
+       "name": "パートナーズ",
+       "slug": "パートナーズ"
+      }
+     ],
+     "total": 2,
+     "quote": {
+      "text": "こんな人に：ミドル・シニア世代で、これからの人生を一緒に過ごす伴侶や恋人がほしい方。 — ラス恋は、40代・50代・60代の恋活・婚活・再婚活に対応しています。",
+      "model": "Google AI Mode"
+     },
+     "week": "2026-11-29"
+    }
+   },
+   "direction": null,
+   "week": "2026-12-27",
+   "change": null
+  },
+  {
+   "idea": "셀프 빨래방",
+   "market": {
+    "key": "services-home-laundry",
+    "name": "세탁 서비스"
+   },
+   "places": {
+    "ko": {
+     "verdict": "exists",
+     "brands": [
+      {
+       "name": "워시엔조이",
+       "slug": "워시엔조이"
+      },
+      {
+       "name": "코리아런드리",
+       "slug": "코리아런드리"
+      }
+     ],
+     "total": 2,
+     "quote": {
+      "text": "워시엔조이(셀프 무인형): 로열티는 월 고객 결제액의 3.3%이고, 지연 시 연 20% 지연이자가 붙습니다. 2025년 기준 98개 가맹점이 있고 직영점은 없습니다.",
+      "model": "Claude Haiku 5.5"
+     },
+     "week": "2026-12-27"
+    },
+    "en": {
+     "verdict": "none",
+     "brands": [],
+     "total": 0,
+     "quote": null,
+     "week": "2026-11-29"
+    },
+    "ja": {
+     "verdict": "similar",
+     "brands": [
+      {
+       "name": "WASHハウス",
+       "slug": "washハウス"
+      }
+     ],
+     "total": 1,
+     "quote": {
+      "text": "こんな人におすすめ: 深夜や早朝など、管理体制がしっかりしたセルフ店舗を使いたい方。",
+      "model": "Google AI Mode"
+     },
+     "week": "2026-11-29"
+    }
+   },
+   "direction": null,
+   "week": "2026-12-27",
+   "change": {
+    "kind": "joined",
+    "brands": [
+     {
+      "name": "코리아런드리",
+      "slug": "코리아런드리"
+     }
+    ]
+   }
+  },
+  {
+   "idea": "무설탕 그래놀라",
+   "market": {
+    "key": "products-food-breakfast",
+    "name": "시리얼 및 아침식사 식품"
+   },
+   "places": {
+    "ko": {
+     "verdict": "exists",
+     "brands": [
+      {
+       "name": "분더 무설탕 그래놀라 카카오헤이즐넛",
+       "slug": "분더-무설탕-그래놀라-카카오헤이즐넛"
+      },
+      {
+       "name": "수제 무설탕 저당 시그니처 고단백 그래놀라 210g 맘껏푸드랩",
+       "slug": "수제-무설탕-저당-시그니처-고단백-그래놀라-210g-맘껏푸드랩"
+      }
+     ],
+     "total": 6,
+     "quote": null,
+     "week": "2026-12-27"
+    },
+    "en": {
+     "verdict": "none",
+     "brands": [],
+     "total": 0,
+     "quote": null,
+     "week": "2026-11-29"
+    },
+    "ja": {
+     "verdict": "none",
+     "brands": [],
+     "total": 0,
+     "quote": null,
+     "week": "2026-11-29"
+    }
+   },
+   "direction": null,
+   "week": "2026-12-27",
+   "change": {
+    "kind": "joined",
+    "brands": [
+     {
+      "name": "애트놀라 수제 그래놀라 무설탕 그릭 요거트 토핑",
+      "slug": "애트놀라-수제-그래놀라-무설탕-그릭-요거트-토핑"
+     }
+    ]
+   }
+  },
+  {
+   "idea": "디카페인 커피",
+   "market": {
+    "key": "products-food-coffee",
+    "name": "커피"
+   },
+   "places": {
+    "ko": {
+     "verdict": "exists",
+     "brands": [
+      {
+       "name": "모모스커피",
+       "slug": "모모스커피"
+      },
+      {
+       "name": "스타벅스",
+       "slug": "스타벅스"
+      }
+     ],
+     "total": 10,
+     "quote": {
+      "text": "모모스커피 버라이어티 드립백 7개입: 초콜릿·균형감 있는 향미를 여러 종으로 맛보기 좋고, 공식몰 기준 7개입 11,000원(디카페인 7개입 11,000원, 15개입 22,000원)부터 구성됩니다.",
+      "model": "Google AI Overviews"
+     },
+     "week": "2026-12-27"
+    },
+    "en": {
+     "verdict": "exists",
+     "brands": [
+      {
+       "name": "Kicking Horse Decaf",
+       "slug": "kicking-horse-decaf"
+      },
+      {
+       "name": "Counter Culture Slow Motion",
+       "slug": "counter-culture-slow-motion"
+      }
+     ],
+     "total": 10,
+     "quote": {
+      "text": "Kicking Horse Decaf is another frequent choice.",
+      "model": "Claude Haiku 5.5"
+     },
+     "week": "2026-11-29"
+    },
+    "ja": {
+     "verdict": "exists",
+     "brands": [
+      {
+       "name": "UCC",
+       "slug": "ucc-2"
+      },
+      {
+       "name": "UCC おいしいカフェインレスコーヒー",
+       "slug": "ucc-おいしいカフェインレスコーヒー"
+      }
+     ],
+     "total": 3,
+     "quote": {
+      "text": "UCC おいしいカフェインレスコーヒー ：夜に飲むならカフェインを97%カットしたUCC おいしいカフェインレスコーヒーが合うとされています。",
+      "model": "Claude Haiku 5.5"
+     },
+     "week": "2026-11-29"
+    }
+   },
+   "direction": {
+    "name": "커피 구독",
+    "question": "What are the best coffee subscriptions?",
+    "slug": "coffee-subscriptions",
+    "language": "en"
+   },
+   "week": "2026-12-27",
+   "change": {
+    "kind": "joined",
+    "brands": [
+     {
+      "name": "UFO 커피",
+      "slug": "ufo-커피"
+     },
+     {
+      "name": "커피몽타주",
+      "slug": "커피몽타주"
+     },
+     {
+      "name": "1킬로커피",
+      "slug": "1킬로커피"
+     }
+    ]
+   }
+  }
+ ],
+ "onlyAbroad": [
+  {
+   "key": "services-health-physical-therapy",
+   "name": "물리치료 클리닉",
+   "places": [
+    {
+     "language": "en",
+     "total": 104,
+     "brands": [
+      {
+       "name": "Athletico Physical Therapy",
+       "slug": "athletico-physical-therapy"
+      },
+      {
+       "name": "Arcadia University",
+       "slug": "arcadia-university"
+      },
+      {
+       "name": "Baylor University",
+       "slug": "baylor-university"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "services-health-urgent-care",
+   "name": "긴급 진료 클리닉",
+   "places": [
+    {
+     "language": "en",
+     "total": 86,
+     "brands": [
+      {
+       "name": "CVS MinuteClinic",
+       "slug": "cvs-minuteclinic"
+      },
+      {
+       "name": "American Family Care (AFC)",
+       "slug": "american-family-care-afc"
+      },
+      {
+       "name": "Teladoc Health",
+       "slug": "teladoc-health"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "services-home-tree",
+   "name": "수목 관리업체",
+   "places": [
+    {
+     "language": "en",
+     "total": 70,
+     "brands": [
+      {
+       "name": "Davey Tree Expert Co.",
+       "slug": "davey-tree-expert-co"
+      },
+      {
+       "name": "International Society of Arboriculture",
+       "slug": "international-society-of-arboriculture"
+      },
+      {
+       "name": "Bartlett Tree Experts",
+       "slug": "bartlett-tree-experts"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "products-food-shochu",
+   "name": "쇼추(일본 소주)",
+   "places": [
+    {
+     "language": "ja",
+     "total": 70,
+     "brands": [
+      {
+       "name": "黒霧島",
+       "slug": "黒霧島"
+      },
+      {
+       "name": "だいやめ〜DAIYAME〜",
+       "slug": "だいやめ-daiyame"
+      },
+      {
+       "name": "いいちこ",
+       "slug": "いいちこ"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "products-baby-school-bags",
+   "name": "란도셀(초등학생 책가방)",
+   "places": [
+    {
+     "language": "ja",
+     "total": 69,
+     "brands": [
+      {
+       "name": "セイバン",
+       "slug": "セイバン"
+      },
+      {
+       "name": "土屋鞄製造所",
+       "slug": "土屋鞄製造所"
+      },
+      {
+       "name": "鞄工房山本",
+       "slug": "鞄工房山本"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "services-health-chiropractic",
+   "name": "카이로프랙틱",
+   "places": [
+    {
+     "language": "en",
+     "total": 39,
+     "brands": [
+      {
+       "name": "The Joint Chiropractic",
+       "slug": "the-joint-chiropractic"
+      },
+      {
+       "name": "Chiro One",
+       "slug": "chiro-one"
+      },
+      {
+       "name": "100% Chiropractic",
+       "slug": "100-chiropractic"
+      }
+     ]
+    },
+    {
+     "language": "ja",
+     "total": 29,
+     "brands": [
+      {
+       "name": "カラダファクトリー",
+       "slug": "カラダファクトリー"
+      },
+      {
+       "name": "ホットペッパービューティー",
+       "slug": "ホットペッパービューティー"
+      },
+      {
+       "name": "EPARKリラク＆エステ",
+       "slug": "eparkリラク-エステ"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "services-home-garage-door",
+   "name": "차고 문 수리업체",
+   "places": [
+    {
+     "language": "en",
+     "total": 65,
+     "brands": [
+      {
+       "name": "Clopay",
+       "slug": "clopay"
+      },
+      {
+       "name": "Amarr",
+       "slug": "amarr"
+      },
+      {
+       "name": "C.H.I. Overhead Doors",
+       "slug": "c-h-i-overhead-doors"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "services-health-judo-therapy",
+   "name": "정골원 및 접골원",
+   "places": [
+    {
+     "language": "ja",
+     "total": 39,
+     "brands": [
+      {
+       "name": "EPARK（接骨・鍼灸・整体）",
+       "slug": "epark-接骨-鍼灸-整体"
+      },
+      {
+       "name": "げんき堂",
+       "slug": "げんき堂"
+      },
+      {
+       "name": "ケイズグループ",
+       "slug": "ケイズグループ"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "services-home-restoration",
+   "name": "침수 및 화재 복구업체",
+   "places": [
+    {
+     "language": "en",
+     "total": 32,
+     "brands": [
+      {
+       "name": "Servpro",
+       "slug": "servpro"
+      },
+      {
+       "name": "ServiceMaster Restore",
+       "slug": "servicemaster-restore"
+      },
+      {
+       "name": "PuroClean",
+       "slug": "puroclean"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "services-retail-home-centers",
+   "name": "홈센터",
+   "places": [
+    {
+     "language": "ja",
+     "total": 30,
+     "brands": [
+      {
+       "name": "コーナンPRO",
+       "slug": "コーナンpro"
+      },
+      {
+       "name": "カインズ",
+       "slug": "カインズ"
+      },
+      {
+       "name": "コーナン",
+       "slug": "コーナン"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

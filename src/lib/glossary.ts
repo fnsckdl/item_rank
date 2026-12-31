@@ -76,6 +76,9 @@ const WORDS = `
 글루텐프리*|gluten-free,gluten free|グルテンフリー
 락토프리*|lactose-free,lactose free|ラクトースフリー,乳糖
 무알콜*|non-alcoholic,alcohol-free|ノンアルコール
+무알코올*|non-alcoholic,alcohol-free|ノンアルコール
+논알코올*|non-alcoholic,alcohol-free|ノンアルコール
+논알콜*|non-alcoholic,alcohol-free|ノンアルコール
 대체육*|meat alternative,plant-based meat,meatless|代替肉,大豆ミート
 발효|fermented|発酵
 냉동*|frozen|冷凍

@@ -1,10 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Chair, type Seating } from "./chair";
-
-const SEEN = "idea-gap:guide";
 
 const CHAIRS: [Seating, string, string][] = [
   ["taken", "이미 있음", "똑같은 것을 하는 브랜드를 찾았습니다."],
@@ -66,21 +63,10 @@ const STEPS: [string, ReactNode][] = [
 
 const BUTTON = "min-h-12 cursor-pointer rounded-xl px-5 font-bold";
 
-/** How to use the app: opens by itself on the first visit to the first screen, later from the footer. */
+/** How to use the app, opened from the footer. */
 export function Guide() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
-  const home = usePathname() === "/";
-
-  useEffect(() => {
-    if (!home) return; // who follows a link to an idea came for its answer
-    try {
-      if (localStorage.getItem(SEEN)) return;
-    } catch {
-      return; // it could not be remembered, and would open every time
-    }
-    if (!dialog.current?.open) dialog.current?.showModal();
-  }, [home]);
 
   const close = () => dialog.current?.close();
   const [title, body] = STEPS[step];
@@ -100,11 +86,6 @@ export function Guide() {
       <dialog
         ref={dialog}
         aria-labelledby="guide"
-        onClose={() => {
-          try {
-            localStorage.setItem(SEEN, "1");
-          } catch {}
-        }}
         onClick={(event) => event.target === event.currentTarget && close()}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-line-strong bg-background text-base text-foreground backdrop:bg-black/50"
       >

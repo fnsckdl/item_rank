@@ -6,7 +6,7 @@ import { errorMessage } from "@/lib/search";
 import { Notice } from "./feedback";
 import { GenRankLink } from "./genrank-link";
 
-const KINDS = [
+export const KINDS = [
   ["services", "서비스와 가게"],
   ["products", "물건"],
   ["software", "앱과 소프트웨어"],
@@ -15,7 +15,7 @@ const KINDS = [
 const namesIn = ({ leaders }: Category) => leaders.slice(0, 3).map((l) => l.name).join(", ");
 
 /** For who has no idea yet: what is being done in every field, and by whom. One stored call. */
-export async function Browse() {
+export async function Browse({ pages = false }: { /** Leads to the page of a market, not straight to its gaps. */ pages?: boolean }) {
   let index: Category[];
   try {
     index = (await getCategories("ko")).categories;
@@ -30,7 +30,7 @@ export async function Browse() {
         지금 어떤 사업을 하고 있을까
       </h2>
       <p className="mt-2 text-pretty text-muted lg:text-lg">
-        한국에서 AI가 분야마다 가장 많이 추천하는 브랜드입니다. 분야를 열고 하나를 고르면 빈자리를 찾아봅니다.
+        한국에서 AI가 분야마다 가장 많이 추천하는 브랜드입니다. 분야를 열고 하나를 고르면 {pages ? "북미, 일본과 견줘 봅니다" : "빈자리를 찾아봅니다"}.
       </p>
       <div className="mt-5 divide-y divide-line">
         {KINDS.map(([kind, name], at) => (
@@ -49,9 +49,9 @@ export async function Browse() {
                       {(markets.length > 0 ? markets : [field]).map((c) => (
                         <li key={c.key}>
                           <Link
-                            href={{ pathname: "/item", query: { q: c.name_ko, c: c.key } }}
+                            href={pages ? `/market/${c.key}` : { pathname: "/item", query: { q: c.name_ko, c: c.key } }}
                             prefetch={false}
-                            rel="nofollow"
+                            rel={pages ? undefined : "nofollow"}
                             className="inline-block py-1.5 font-bold underline decoration-line-strong underline-offset-4 hover:decoration-foreground"
                           >
                             {c.name_ko}

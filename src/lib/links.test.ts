@@ -13,6 +13,7 @@ test("says when the data was measured", () => {
   assert.equal(measuredIn("2026-12-20"), "2026년 12월 20일 주 측정");
   assert.equal(measuredIn("2026-12-06", "ja"), "2026년 12월 측정");
   assert.equal(measuredIn("unknown"), "unknown");
+  assert.equal(measuredIn(null), "측정한 날 표시 없음");
 });
 
 test("names a week, and the Monday its successor is read", () => {

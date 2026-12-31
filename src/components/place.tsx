@@ -1,13 +1,11 @@
 import { unbroken } from "@/lib/lines";
 import { measuredIn } from "@/lib/links";
 import { particle } from "@/lib/particle";
+import { PLACES, type PlaceKey } from "@/lib/places";
 import type { ScoredBrand, Verdict } from "@/lib/score";
 import { Chair, type Seating } from "./chair";
 import { GenRankLink } from "./genrank-link";
 import { Seat } from "./seats";
-
-export const PLACES = { ko: "한국", en: "북미", ja: "일본" } as const;
-type PlaceKey = keyof typeof PLACES;
 
 /** Says what was found, never that nothing exists: GenRank does not list every brand. */
 const VERDICTS: Record<Verdict | "silent" | "unknown", { seating: Seating; says: string }> = {
@@ -35,7 +33,7 @@ interface PlaceFinding {
   onlyWares: boolean;
   /** Words no question of the market asks about. */
   missing: string[];
-  week: string;
+  week: string | null;
 }
 
 const quoted = (words: string[]) => words.map((w) => `‘${w}’`).join(", ");
@@ -93,10 +91,9 @@ function Head({
 }
 
 /** "Speak: Exceptionally strong ..." under the name Speak says it twice. */
-function quoteOf({ name, quote }: ScoredBrand): string {
-  const text = quote?.text ?? "";
+export function quoteOf(name: string, text: string): string {
   const rest = text.startsWith(name) ? text.slice(name.length).match(/^(?:\s*\([^)]*\))?\s*[:—–]\s*(.+)$/)?.[1] : null;
-  return rest ?? text;
+  return (rest ?? text).replace(/ \d{1,2} \.$/, "."); // the number of a footnote left behind
 }
 
 interface Market {
@@ -151,7 +148,7 @@ function Evidence({
             </div>
             {b.quote && (
               <p className="mt-0.5">
-                <span lang={place}>{unbroken(quoteOf(b))}</span>{" "}
+                <span lang={place}>{unbroken(quoteOf(b.name, b.quote.text))}</span>{" "}
                 <span className="text-sm whitespace-nowrap text-muted">{b.quote.model}</span>
               </p>
             )}

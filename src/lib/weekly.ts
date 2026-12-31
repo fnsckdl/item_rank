@@ -93,11 +93,11 @@ export function latestChanges({
   brands: ScoredBrand[];
   understanding: Understanding;
   results: QuestionResult[];
-  ranking: { week_start: string; rankings: Ranking[] };
+  ranking: { week_start: string | null; rankings: Ranking[] };
   /** The question that asks for just the idea. */
   asked?: string;
 }): { week: string; changes: Change[] } {
-  const week = results.map((r) => r.week_start).sort().at(-1) ?? ranking.week_start;
+  const week = results.map((r) => r.week_start).sort().at(-1) ?? ranking.week_start ?? "";
   const latest = results.filter((r) => r.week_start === week);
   // On a day the quota ran out, the ranking at hand can be of another week.
   const rankings = ranking.week_start === week ? ranking.rankings : [];

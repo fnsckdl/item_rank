@@ -1,5 +1,5 @@
 import type { Shop } from "@/lib/shops";
-import { PLACES } from "./place";
+import { PLACES } from "@/lib/places";
 
 /** Right below "not found": where to look with one's own eyes for what GenRank does not list. */
 export function Shops({ shops }: { shops: Shop[] }) {

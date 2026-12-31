@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_KR } from "next/font/google";
+import { Suspense } from "react";
 import { Guide } from "@/components/guide";
 import { Install } from "@/components/install";
 import { TopBar } from "@/components/top-bar";
@@ -31,7 +32,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${notoKr.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <TopBar name={SITE_NAME} />
+        {/* The address of a market is only known once it is asked for. */}
+        <Suspense fallback={<div className="min-h-12 bg-sky lg:min-h-16" />}>
+          <TopBar name={SITE_NAME} />
+        </Suspense>
         {children}
         <footer className="page-width flex min-h-14 items-start justify-between gap-6 pb-2 text-sm text-muted">
           <p className="shrink-0 py-3">

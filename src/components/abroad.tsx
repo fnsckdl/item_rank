@@ -3,12 +3,13 @@ import { conclude, type Finding } from "@/lib/conclusion";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
 import { unbroken } from "@/lib/lines";
+import { PLACES } from "@/lib/places";
 import { errorMessage, secondsToRetry, weighAbroad } from "@/lib/search";
 import { Changed } from "./changed";
 import { Actions, ASKED, ROW } from "./changes";
 import { GenRankLink } from "./genrank-link";
 import { Retry } from "./retry";
-import { noteOf, Notes, Place, PlacePending, PLACES } from "./place";
+import { noteOf, Notes, Place, PlacePending } from "./place";
 
 export interface Asked {
   idea: string;

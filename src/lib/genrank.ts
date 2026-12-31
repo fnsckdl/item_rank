@@ -35,6 +35,10 @@ function refuse(error: GenRankError, seconds: number): GenRankError {
   return error;
 }
 
+let asked = 0;
+/** How many calls this server has made; a stored answer takes none. */
+export const callsMade = () => asked;
+
 async function request<T>(
   path: string,
   language: Language,
@@ -57,6 +61,7 @@ async function request<T>(
     if (value !== undefined) url.searchParams.set(name, String(value));
   }
 
+  asked++;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${key}` },
     cache: "no-store", // kept per edition below
@@ -169,9 +174,13 @@ export interface Ranking {
   previous_rank: number | null;
 }
 
-/** Every category, in one call. */
+/**
+ * Every category, in one call. Read anew each week in every language: GenRank adds markets in
+ * between the monthly editions abroad, and those would look empty until the next one.
+ */
 export function getCategories(language: Language) {
-  return get<{ total: number; categories: Category[] }>("/categories", language);
+  const load = () => request<{ total: number; categories: Category[] }>("/categories", language);
+  return perEdition("ko", language === "ko" ? "/categories?{}" : `/categories?{} ${language}`, load);
 }
 
 /** `q` must be 2 to 100 characters: a category name, key, or words from question texts. */
@@ -187,7 +196,8 @@ export function searchEntities(language: Language, q: string, limit = 10) {
 export function getRankings(language: Language, categoryKey: string, limit = 20) {
   return get<{
     category: CategoryRef;
-    week_start: string;
+    /** Null in markets GenRank ranks no brand of. */
+    week_start: string | null;
     previous_week: string | null;
     methodology_version: string;
     total: number;

@@ -214,7 +214,7 @@ export async function weighMarket(
     latest: latestChanges({ brands, understanding, results: ordered, ranking, asked: asIs?.slug }),
     market: {
       total: ranking.total,
-      week: ranking.week_start,
+      week: ranking.week_start ?? ordered[0]?.week_start ?? null,
       questions: ordered.length,
       answers: ordered.reduce((n, r) => n + r.responses.filter((a) => a.response_text).length, 0),
     },
@@ -322,7 +322,7 @@ export const weighAbroad = cache(async (
     korean: said.keywords.filter((w) => !understanding.keywords.includes(w)),
     missing: unasked(understanding, category, marked.map((q) => q.text)),
     directions: directionsAbroad(idea, understanding, suggesting, korean.questions, language),
-    week: ranking.week_start,
+    week: ranking.week_start ?? results[0]?.week_start ?? null,
   };
 });
 

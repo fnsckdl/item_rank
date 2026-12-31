@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Findings } from "@/components/findings";
 import { Tips } from "@/components/help";
 import { IdeaForm } from "@/components/idea-form";
 import { KeptList } from "@/components/kept-list";
@@ -27,7 +28,7 @@ export default function Home() {
   return (
     <main className="flex-1">
       <div className="bg-sky">
-        <div className="page-width pt-[clamp(2.5rem,7vh,4.5rem)] pb-14 lg:pt-[clamp(6rem,13vh,9rem)] lg:pb-9">
+        <div className="page-width pt-[clamp(2.5rem,7vh,4.5rem)] pb-14 lg:pt-[clamp(3rem,8vh,6rem)] lg:pb-9">
           <IdeaForm />
         </div>
       </div>
@@ -38,8 +39,11 @@ export default function Home() {
         >
           <KeptList />
           <div className="group-data-wait/below:invisible">
-            <p className="mb-2 text-pretty text-muted lg:text-lg">{SITE_LINE}.</p>
-            <Tips />
+            <Findings />
+            <div className="mt-10 lg:mt-16">
+              <p className="mb-2 text-pretty text-muted lg:text-lg">{SITE_LINE}.</p>
+              <Tips />
+            </div>
           </div>
         </div>
       </div>

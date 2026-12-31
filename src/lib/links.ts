@@ -13,7 +13,7 @@ export function genrankPage(
 /** "12월 20일 주": the edition of the week that starts on this Sunday. */
 export function weekName(date: string): string {
   const [, month, day] = date.split("-").map(Number);
-  return `${month}월 ${day}일 주`;
+  return month && day ? `${month}월 ${day}일 주` : "이번 주";
 }
 
 /** When the edition after this one is read: it is measured on the next Sunday. */
@@ -27,7 +27,8 @@ export function mondayAfter(week: string): string {
 }
 
 /** "2026-12-20" as people read it. The Korean index is measured weekly, the others monthly. */
-export function measuredIn(date: string, language: keyof typeof EDITIONS = "ko"): string {
+export function measuredIn(date: string | null, language: keyof typeof EDITIONS = "ko"): string {
+  if (!date) return "측정한 날 표시 없음";
   const [year, month, day] = date.split("-").map(Number);
   if (!year || !month || !day) return date;
   return language === "ko" ? `${year}년 ${month}월 ${day}일 주 측정` : `${year}년 ${month}월 측정`;

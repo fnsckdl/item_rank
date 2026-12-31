@@ -82,7 +82,7 @@ export function Changes({
   original: string;
   asIs: Variant | null;
   variants: Variant[];
-  week: string;
+  week: string | null;
   /** The idea is already there, so something about it has to change. */
   exists: boolean;
 }) {

@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   // The Korean analyzer reads its model from its own folder.
   serverExternalPackages: ["garu-ko", "onnxruntime-web"],
   outputFileTracingIncludes: {
-    "/": ["./node_modules/garu-ko/{pkg,models}/**"],
+    "/": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
     "/item": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
     "/api/weekly": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
     "/og": ["./node_modules/garu-ko/{pkg,models}/**", "./assets/*.ttf"],
