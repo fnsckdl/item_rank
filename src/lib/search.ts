@@ -29,6 +29,7 @@ import {
   type CategoryRef,
   type Entity,
 } from "./genrank";
+import { BRANDS } from "./brands";
 import { GOODS } from "./goods";
 import {
   MAX_IDEA,
@@ -70,7 +71,7 @@ export async function searchIdea(typed: string) {
     const { phrase, specific } = buildQueries(idea, understanding);
     // A market we have listed, or one named after the thing itself (커피), needs no search.
     const listed = matchList(idea, understanding, index);
-    const sure = listed.some(
+    const sure = (core !== null && BRANDS.has(core) && listed.length > 0) || listed.some(
       // 전자담배 is no app, so that an app against 담배 is listed settles nothing.
       (m) => (m.listed ?? 0) >= 1 && (isApp(idea) || m.categories.some((c) => !c.key.startsWith("software-"))),
     );

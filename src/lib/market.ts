@@ -1,4 +1,5 @@
 import type { Category, CategoryRef, Entity } from "./genrank";
+import { BRANDS } from "./brands.ts";
 import { GLOSSARY } from "./glossary.ts";
 import { APPS, GOODS, sameAs, type Good } from "./goods.ts";
 import { isOneNoun, parse, phraseOf, tidy } from "./grammar.ts";
@@ -477,6 +478,11 @@ export function matchNear(
 /** The markets our own lists give an idea: where the thing is sold, or what rival apps do. */
 export function matchList(idea: string, understanding: Understanding, categories: Category[]): CategoryMatch[] {
   const { features, keywords, core } = understanding;
+  const brand = core ? BRANDS.get(core) : undefined;
+  if (brand) {
+    const live = brand.markets.flatMap((key) => categories.filter((c) => c.key === key && c.brands > 0));
+    if (live.length > 0) return live.map((c, at) => ({ query: core!, categories: [c], listed: at === 0 ? TOGETHER : 1 }));
+  }
   const found = lookUp(idea, understanding, GOODS);
   const things = BOUGHT.test(idea.trim()) ? asSold(found) : found;
   const purposes = lookUp(idea, understanding, APPS);

@@ -1,4 +1,5 @@
 import type { CategoryRef, Entity } from "./genrank";
+import { BRANDS } from "./brands.ts";
 import { GLOSSARY } from "./glossary.ts";
 import { APPS, GOODS, isFood, isShortThing } from "./goods.ts";
 import { isOneNoun, phraseOf, read, tidy } from "./grammar.ts";
@@ -191,6 +192,7 @@ function splitWord(word: string, vocabulary: Set<string>): string {
     return `${splitWord(deed[1], vocabulary)} ${deed[2]}`;
   }
   if (word.length < 4 || (APPS.has(word) && (word.endsWith("기") || HALF_GENERIC.test(word)))) return word;
+  if (BRANDS.has(word)) return word;
   if (GOODS.has(word)) return partsOf(word) ?? word;
   if (APPS.has(word) && isOneNoun(word)) return word; // 파워포인트
   if (word.endsWith("용") && (GOODS.has(word.slice(0, -1)) || GLOSSARY.has(word.slice(0, -1)))) return word;
@@ -221,7 +223,7 @@ function joinListed(tokens: string[], vocabulary: Set<string>): string[] {
     const empty = GENERIC.has(before) || GENERIC.has(end);
     const joined = [end + (particle ?? ""), end]
       .map((word) => before + word)
-      .find((word) => GOODS.has(word) || APPS.has(word) || vocabulary.has(word) || (!empty && GLOSSARY.has(word)));
+      .find((word) => GOODS.has(word) || APPS.has(word) || BRANDS.has(word) || vocabulary.has(word) || (!empty && GLOSSARY.has(word)));
     if (before.length === 0 || !joined || splitWord(joined, vocabulary) !== joined) return [...out, token];
     return [...out.slice(0, -1), before + token];
   }, []);
@@ -270,7 +272,7 @@ export const isApp = (idea: string) => !TAKES_PART.test(idea.trim()) && [SOFTWAR
 const EITHER = new Set(["가면", "사기", "위로", "귀가", "수도", "매일", "해주세요", "비오는날", "그릴"]);
 const isListed = (word: string) =>
   word.length >= 2 && !EITHER.has(word) && !GENERIC.has(word.toLowerCase()) && word.match(DEED)?.[1] !== "" &&
-  [GOODS, APPS, GLOSSARY, ACTIONS, JOBS].some((list) => list.has(word));
+  [GOODS, APPS, GLOSSARY, BRANDS, ACTIONS, JOBS].some((list) => list.has(word));
 
 const closed = (word: string) => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
 

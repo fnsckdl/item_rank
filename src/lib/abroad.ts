@@ -1,4 +1,5 @@
 import { says } from "./analysis.ts";
+import { BRANDS } from "./brands.ts";
 import { GLOSSARY } from "./glossary.ts";
 import { APPS, GOODS } from "./goods.ts";
 import type { Understanding } from "./idea.ts";
@@ -14,6 +15,8 @@ const LATIN = /^[A-Za-z0-9+.-]+$/;
 
 /** What our own lists call a word: as a feature, as a thing, or as what an app is for. */
 function listed(word: string, language: AbroadLanguage): string[] | null {
+  const brand = BRANDS.get(word);
+  if (brand) return brand[language];
   const said = [GLOSSARY.get(word), GOODS.get(word)].flatMap((m) => m?.[language] ?? []);
   return said.length > 0 ? [...new Set(said)] : ((APPS.get(word) ?? MEANINGS.get(word))?.[language] ?? null);
 }

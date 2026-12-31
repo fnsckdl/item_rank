@@ -1,4 +1,5 @@
 import { describeBrand, says, shorten } from "./analysis.ts";
+import { BRANDS, goesBy } from "./brands.ts";
 import type { CategoryRef, Entity, QuestionResult, Ranking } from "./genrank";
 import { GLOSSARY } from "./glossary.ts";
 import { APPS, GOODS } from "./goods.ts";
@@ -234,13 +235,18 @@ export function scoreBrands(
     weights.map(({ word }) => [word, Math.max(1, ...[...described.values()].map((d) => mentionsFor(d, word)))]),
   );
 
+  // Galaxy answers compare it with the iPhone, so in its own market a name counts only as a name.
+  const makers = understanding.keywords.filter(
+    (w) => w === core || (category && BRANDS.get(w)?.markets.includes(category.key)),
+  ).filter((w) => BRANDS.has(w));
+
   return [...names]
     .flatMap(([id, name]): ScoredBrand[] => {
       // "무선 이어폰" listed as a brand is the idea itself, not a competitor.
-      if (compact(name) === compact(understanding.keywords.join(""))) return [];
+      if (makers.length === 0 && compact(name) === compact(understanding.keywords.join(""))) return [];
       const texts = described.get(id)?.texts ?? [];
       const entity = found.get(id);
-      const own = [name, ...(entity?.categories.map((c) => c.name_ko) ?? [])].join(" ");
+      const own = [name, ...makers.filter((w) => goesBy(name, w)), ...(entity?.categories.map((c) => c.name_ko) ?? [])].join(" ");
       const questions = described.get(id)?.questions ?? [];
       // Named in answers to "무선 이어폰 추천해 줘" means it is a 무선 이어폰.
       const all = [own, ...texts.map((t) => t.text), ...questions.map((q) => q.text)].join(" ");
@@ -266,7 +272,7 @@ export function scoreBrands(
       let weakest: ScoredBrand["bond"] = "together";
       for (const [i, { word, weight }] of weights.entries()) {
         const share = marketWeights[i].weight;
-        if (says(all, word) || (word === core && inMarket && coreMarket)) {
+        if (says(makers.includes(word) ? own : all, word) || (word === core && inMarket && coreMarket)) {
           score += weight;
           let tie: ScoredBrand["bond"] = "together";
           if (core && word !== core) {
