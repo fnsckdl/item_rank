@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Advice } from "@/lib/advice";
 import { unbroken } from "@/lib/lines";
+import { brandPath, questionPath } from "@/lib/pages";
 import { particle } from "@/lib/particle";
 import { PLACES } from "@/lib/places";
 import { TenChairs } from "./chair";
@@ -41,6 +42,14 @@ function Reasons({ idea, advice }: { idea: string; advice: Advice }) {
               {question.text}
             </GenRankLink>
           </span>
+          {question.language === "ko" && (
+            <>
+              {" "}
+              <Link href={questionPath(question.slug)} prefetch={false} className={`text-[0.9375rem] text-muted ${LINK}`}>
+                (질문 분석)
+              </Link>
+            </>
+          )}
         </p>
       )}
       {lead && (
@@ -49,7 +58,18 @@ function Reasons({ idea, advice }: { idea: string; advice: Advice }) {
           share={lead.share}
           note={
             <>
-              1위 <Brands list={[lead]} />, AI 답변의 {lead.share}%
+              1위 <Brands list={[lead]} />
+              {lead.slug && (
+                <>
+                  {" "}
+                  (
+                  <Link href={brandPath(lead.slug)} prefetch={false} className={LINK}>
+                    분석
+                  </Link>
+                  )
+                </>
+              )}
+              , AI 답변의 {lead.share}%
             </>
           }
         />

@@ -60,7 +60,7 @@ export async function GET(request: Request) {
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, letterSpacing: 0 }}>
           <div>한국, 북미, 일본에서 찾아드립니다</div>
-          <div>Source: GenRank.com</div>
+          <div>출처: GenRank.com</div>
         </div>
       </div>
     ),

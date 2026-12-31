@@ -26,8 +26,10 @@
 - 추천 방향(`src/lib/advice.ts`, `src/components/recommend.tsx`): 한국에서 사람들이 AI에게 묻는 질문 가운데 1위 브랜드의 비중이 낮고 관심이 높은 방향 하나를, 고른 근거와 함께 보여준다. 이미 자리가 많은 아이템은 그대로 가라고 하고, 근거가 모자라면 추천하지 않는다.
 - 이제 할 일(`src/components/next-steps.tsx`, `src/lib/steps.ts`): 먼저 살펴볼 브랜드를 찾아보고, 찾은 한국 브랜드를 보기로 넣은 질문을 살 사람에게 보내고(휴대폰은 공유 메뉴, PC는 복사), 매주 월요일 다시 보기를 즐겨찾기나 달력에 넣는다. 첫 화면의 큰 예시 아래에도 있다.
 - `/api/calendar?q=아이템`: 매주 월요일 오전 9시 알림의 달력 파일(.ics). `to=google`이면 구글 캘린더로 보낸다. GenRank를 호출하지 않는다.
-- `/market`, `/market/시장키`: 시장마다 한국·북미·일본에서 AI가 가장 많이 추천하는 브랜드. 저장된 `/categories` 응답만 쓰므로, 검색 로봇이 모두 열어도 따로 부르지 않는다.
-- `/sitemap.xml`: 첫 화면, 시장 페이지 전부, 자주 찾을 아이템 40개.
+- `/market`, `/market/시장키`: 시장마다 한국·북미·일본에서 AI가 가장 많이 추천하는 브랜드. 저장된 `/categories` 응답만 쓰므로, 검색 로봇이 모두 열어도 따로 부르지 않는다. 각 시장별 `generateMetadata`로 제목·설명·공유 그림(`/og`)과 대표 주소(`canonical`)를 단다.
+- `/brand/브랜드슬러그`: 브랜드별 경쟁 분석 페이지(`src/app/brand/[slug]/page.tsx`). `GET /entities/{slug}/overview` 응답으로 그 브랜드가 순위에 든 시장, AI가 추천하는 질문별 4주 비중(10개 의자), 함께 언급되는 경쟁 브랜드, 참고 출처를 보여 주고 페이지별 메타데이터·공유 그림을 단다.
+- `/question/질문슬러그`: 질문별 빈자리 분석 페이지(`src/app/question/[slug]/page.tsx`). `GET /questions/results`의 슬러그별 캐시를 재사용해 1위 브랜드 비중과 빈자리 판정, 상위 10개 브랜드, 해외 같은 시장 현황, 실제 AI 답변 일부를 보여 주고 페이지별 메타데이터·공유 그림을 단다.
+- `/sitemap.xml`: 첫 화면, 시장 페이지 전부, 대표 브랜드 페이지, 대표 질문 페이지, 자주 찾을 아이템 40개.
 - `/og?q=아이템`: 공유 그림. GenRank를 호출하지 않는다.
 - `/api/weekly?q=아이템`: 즐겨찾기 하나가 한국에서 어떤 상태인지와 이번 주에 달라진 점(JSON). 첫 화면의 목록이 하나씩 차례로 부른다.
 
@@ -38,6 +40,15 @@
 ### 앱으로 설치
 
 화면 맨 아래의 "앱 설치"를 누르면 휴대폰과 PC에 아이콘이 생기고, 주소창 없는 창으로 열린다. 아이폰과 아이패드는 공유 버튼의 "홈 화면에 추가"로 설치한다. HTTPS 주소와 localhost에서만 된다. 이름과 아이콘은 `src/app/manifest.ts`에 있다.
+
+### 디자인과 휴대폰 대응 (`src/app/globals.css`, `src/app/layout.tsx`)
+
+- **색과 대비**: 그라데이션·유리 효과·이모지 대신 하늘색 상단(`--sky: #bce2f7`), 짙은 남색 글자(`--foreground: #12304e`), 빈자리를 뜻하는 주황색(`--free: #ff6238`, 본문용 `--free-text: #c93a14`), 형광펜 강조(`--mark: #ffe39a`)로 역할을 나눴다. 다크 모드(`prefers-color-scheme: dark`)에서는 남색 배경(`#0c1926`, `#17344f`)과 밝은 글자(`#e9f3fa`)로 전환하고 `viewport.themeColor`도 맞췄다.
+- **글꼴과 한글 가독성**: `Noto Sans KR`에 `word-break: keep-all`과 `overflow-wrap: break-word`를 적용해 좁은 휴대폰 화면에서도 한글 단어가 어색하게 쪼개지지 않게 했고, 일본어 인용(`[lang="ja"]`)에는 별도 읽기용 글꼴과 자간(`palt`)을 지정했다.
+- **화면 폭별 배치**:
+  - 휴대폰(`375px` 기준): 검색창 한 줄 압축(`compact`), 44px 이상 터치 영역(`min-h-11`), 관심 분야 탭 줄바꿈(`flex-wrap`), 추천 방향 카드와 시장·브랜드 목록 1열 배치, 3개국 의자 비교 3열 균등 배치.
+  - 태블릿·PC(`sm:` 640px, `lg:` 1024px): 최대 너비 `72rem`(`page-width`), 관심 분야 추천 카드 3열 격자(`lg:grid-cols-3`), 대표 빈자리 카드 2열 분할, 방향 비교 행 4열 정렬.
+- **빈 결과·느린 응답·오류 안내**: 검색 결과가 비었거나 시장을 특정하지 못하면 `Notice`와 `MarketPicker`·직접 확인 링크(`Shops`)를 보여 주고, 응답이 4초 이상 걸리면 로딩 스켈레톤 아래에 `SlowNotice`(`src/components/slow-notice.tsx`)로 지연 사유를 알린다. API 오류나 분당 한도 초과 시에는 `Notice`와 자동 재시도(`Retry`)를 표시한다.
 
 ### 의자의 뜻
 
@@ -63,7 +74,7 @@
 
 ## API 사용
 
-쓰는 경로: `/categories`, `/categories/{key}/rankings`, `/categories/{key}/questions`, `/categories/{key}/citations`, `/entities/search`, `/questions/results`, `/runs`
+쓰는 경로: `/categories`, `/categories/{key}/rankings`, `/categories/{key}/questions`, `/categories/{key}/citations`, `/entities/search`, `/entities/{id}/overview`, `/questions/results`, `/runs`
 
 처음 찾는 시장은 한도에서 약 20회(한국 약 10회, 북미와 일본 최대 10회), 이미 찾아본 시장의 다른 아이템은 보통 1~3회를 쓴다. 질문 하나의 답변도 1회로 센다. 이번 주에 달라진 점은 이미 받은 응답으로 계산하므로 따로 더 쓰지 않는다.
 

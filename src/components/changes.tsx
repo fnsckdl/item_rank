@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { interestLevel } from "@/lib/analysis";
 import { measuredIn } from "@/lib/links";
+import { brandPath, questionPath } from "@/lib/pages";
 import type { Variant } from "@/lib/variants";
 import { TenChairs } from "./chair";
 import { Changed } from "./changed";
@@ -53,7 +54,14 @@ function Row({ variant, from }: { variant: Variant; from?: string }) {
         1위{" "}
         <GenRankLink to="brand" slug={lead.slug}>
           {lead.name}
-        </GenRankLink>
+        </GenRankLink>{" "}
+        <Link
+          href={brandPath(lead.slug)}
+          prefetch={false}
+          className="text-sm text-muted underline decoration-line-strong underline-offset-4 hover:decoration-foreground"
+        >
+          분석
+        </Link>
         <span className="lg:hidden">, </span>
         <span className="whitespace-nowrap lg:block">
           AI 답변의 {Math.round(lead.share * 100)}%
@@ -65,7 +73,14 @@ function Row({ variant, from }: { variant: Variant; from?: string }) {
       <p className={ASKED}>
         <GenRankLink to="question" slug={slug}>
           {question}
-        </GenRankLink>
+        </GenRankLink>{" "}
+        <Link
+          href={questionPath(slug)}
+          prefetch={false}
+          className="underline decoration-line-strong underline-offset-4 hover:decoration-foreground"
+        >
+          (질문 빈자리)
+        </Link>
       </p>
     </li>
   );

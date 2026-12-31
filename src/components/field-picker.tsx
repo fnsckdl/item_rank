@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { FieldDirection, FieldId, FieldPick } from "@/lib/field";
 import { unbroken } from "@/lib/lines";
 import { measuredIn } from "@/lib/links";
+import { brandPath, marketPath, questionPath } from "@/lib/pages";
 import { particle } from "@/lib/particle";
 import { PLACES } from "@/lib/places";
 import { TenChairs } from "./chair";
@@ -23,9 +24,16 @@ function DirectionCard({ direction, index }: { direction: FieldDirection; index:
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-bold text-muted">
           {index + 1} ·{" "}
-          <GenRankLink to="market" slug={market.key}>
+          <Link href={marketPath(market.key)} prefetch={false} className={LINK}>
             {market.name}
-          </GenRankLink>
+          </Link>{" "}
+          <span className="font-normal">
+            (
+            <GenRankLink to="market" slug={market.key}>
+              GenRank
+            </GenRankLink>
+            )
+          </span>
         </span>
         {wanted && (
           <span className="font-bold">
@@ -35,7 +43,9 @@ function DirectionCard({ direction, index }: { direction: FieldDirection; index:
       </div>
 
       <h3 className="mt-2 text-xl leading-snug font-black tracking-tight text-balance lg:text-[1.375rem]">
-        {unbroken(title)}
+        <Link href={questionPath(question.slug)} prefetch={false} className="hover:underline decoration-line-strong underline-offset-4">
+          {unbroken(title)}
+        </Link>
       </h3>
 
       <TenChairs share={lead.share / 100} className="mt-3 h-6 w-full max-w-[16rem]" />
@@ -43,7 +53,16 @@ function DirectionCard({ direction, index }: { direction: FieldDirection; index:
       <p className="mt-2 text-[0.9375rem]">
         <strong>1위 비중 {lead.share}%</strong>{" "}
         <span className="text-muted">
-          · <Brands list={[lead]} />
+          · <Brands list={[lead]} />{" "}
+          {lead.slug && (
+            <>
+              (
+              <Link href={brandPath(lead.slug)} prefetch={false} className={LINK}>
+                브랜드 분석
+              </Link>
+              )
+            </>
+          )}
         </span>
       </p>
 

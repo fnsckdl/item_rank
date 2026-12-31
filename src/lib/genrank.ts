@@ -296,6 +296,74 @@ export async function getQuestionResults(language: Language, slugs: string[]) {
   return { results: results.filter((r) => r !== null) };
 }
 
+export interface EntityOverview {
+  entity: {
+    id: string;
+    slug: string;
+    name: string;
+    type: string;
+    aliases: string[];
+    website: string | null;
+    description: string | null;
+    score_summary: {
+      inclusion_rate_4w: number;
+      trials_4w: number;
+      mentions_4w: number;
+      questions: number;
+    } | null;
+  };
+  categories: {
+    key: string;
+    name_ko: string;
+    name_en: string;
+    name_ja: string | null;
+    level: number;
+    rank: number;
+    total: number;
+    score: number;
+    mentions_4w: number;
+    questions: number;
+  }[];
+  questions: {
+    slug: string;
+    text: string;
+    status: "active" | "retired";
+    from_week: string;
+    to_week: string;
+    inclusion_rate_4w: number;
+    mean_rank: number | null;
+  }[];
+  co_mentions: {
+    id: string;
+    slug: string;
+    name: string;
+    answers: number;
+    questions: number;
+    surfaces: number;
+  }[];
+  sources: {
+    domain: string;
+    type: string;
+    answers: number;
+    questions: number;
+    surfaces: number;
+  }[];
+  runs: {
+    week_start: string;
+    status: string;
+  }[];
+}
+
+/** One call for a brand's markets, top questions, co-mentions and cited sources. Null when not found. */
+export async function getEntityOverview(language: Language, idOrSlug: string): Promise<EntityOverview | null> {
+  try {
+    return await get<EntityOverview>(`/entities/${encodeURIComponent(idOrSlug)}/overview`, language);
+  } catch (error) {
+    if (error instanceof GenRankError && (error.status === 404 || error.status === 410)) return null;
+    throw error;
+  }
+}
+
 export function getCitations(language: Language, categoryKey: string) {
   return get<Citations>(`/categories/${encodeURIComponent(categoryKey)}/citations`, language, {
     limit: 5,

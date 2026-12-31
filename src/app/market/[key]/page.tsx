@@ -8,6 +8,7 @@ import { Message, Notice, Skeleton } from "@/components/feedback";
 import { GenRankLink } from "@/components/genrank-link";
 import { IdeaForm } from "@/components/idea-form";
 import { marketPage } from "@/lib/markets";
+import { brandPath } from "@/lib/pages";
 import { PLACES } from "@/lib/places";
 import { errorMessage } from "@/lib/search";
 import { SITE_NAME } from "@/lib/site";
@@ -88,6 +89,13 @@ async function Market({ params }: Props) {
                     {leaders.map((l) => (
                       <li key={l.id}>
                         <Brands list={[l]} language={place} />
+                        {place === "ko" && (
+                          <span className="ml-2 text-sm font-normal text-muted">
+                            <Link href={brandPath(l.slug)} prefetch={false} className={LINK}>
+                              분석
+                            </Link>
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ol>

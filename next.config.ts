@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
     "/item": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
+    "/question/[slug]": ["./node_modules/garu-ko/{pkg,models}/**"],
     "/api/weekly": ["./node_modules/garu-ko/{pkg,models}/**", ...MEANING],
     "/og": ["./node_modules/garu-ko/{pkg,models}/**", "./assets/*.ttf"],
   },

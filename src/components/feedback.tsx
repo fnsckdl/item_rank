@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SlowNotice } from "./slow-notice";
 
 /** The end of the sky under the search box, and below it what there is to say instead of an answer. */
 export function Message({ children }: { children: ReactNode }) {
@@ -23,6 +24,7 @@ export function Skeleton({ label, rows }: { label: string; rows: number }) {
           <div key={i} className="h-12 rounded-xl bg-soft" />
         ))}
       </div>
+      <SlowNotice />
     </div>
   );
 }

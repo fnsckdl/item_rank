@@ -29,6 +29,7 @@ import { noteOf, Notes, Place, PlacePending } from "./place";
 import { Retry } from "./retry";
 import { Seats } from "./seats";
 import { Shops } from "./shops";
+import { SlowNotice } from "./slow-notice";
 
 const LOOKING = "찾는 중입니다";
 const BUTTON =
@@ -65,6 +66,9 @@ export function ResultsPending() {
           <PlacePending key={place} place={place} state={LOOKING} looking />
         ))}
       </Seats>
+      <div className="page-width">
+        <SlowNotice text="응답이 평소보다 늦어지고 있습니다. 한국·북미·일본 데이터를 모으는 중이니 잠시만 기다려 주세요." />
+      </div>
     </div>
   );
 }
