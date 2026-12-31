@@ -62,6 +62,82 @@
     }
    },
    "direction": null,
+   "advice": [
+    {
+     "question": {
+      "text": "40대 50대 돌싱이 쓰기 좋은 만남 앱 추천해 줘",
+      "slug": "dating-apps-divorced-40s-50s",
+      "language": "ko"
+     },
+     "lead": {
+      "name": "여보야",
+      "slug": "여보야",
+      "share": 50
+     },
+     "against": {
+      "title": "외국인 만날 수 있는 데이팅 앱",
+      "share": 100
+     },
+     "wanted": false,
+     "abroad": [
+      {
+       "language": "en",
+       "brand": {
+        "name": "OurTime",
+        "slug": "ourtime"
+       }
+      },
+      {
+       "language": "ja",
+       "brand": {
+        "name": "ラス恋",
+        "slug": "ラス恋"
+       }
+      }
+     ],
+     "near": null,
+     "kind": "variant",
+     "title": "40대 50대 돌싱이 쓰기 좋은 만남 앱",
+     "name": "40대 50대 돌싱 만남 앱"
+    },
+    {
+     "question": {
+      "text": "진지한 만남에 가장 좋은 데이팅 앱은?",
+      "slug": "dating-apps-finding-serious-relationship-ko",
+      "language": "ko"
+     },
+     "lead": {
+      "name": "Hinge",
+      "slug": "hinge-2",
+      "share": 58
+     },
+     "against": {
+      "title": "외국인 만날 수 있는 데이팅 앱",
+      "share": 100
+     },
+     "wanted": false,
+     "abroad": [
+      {
+       "language": "en",
+       "brand": {
+        "name": "OurTime",
+        "slug": "ourtime"
+       }
+      },
+      {
+       "language": "ja",
+       "brand": {
+        "name": "ラス恋",
+        "slug": "ラス恋"
+       }
+      }
+     ],
+     "near": null,
+     "kind": "variant",
+     "title": "진지한 만남에 좋은 데이팅 앱",
+     "name": "진지한 만남 데이팅"
+    }
+   ],
    "week": "2026-12-27",
    "change": null
   },
@@ -115,6 +191,7 @@
     }
    },
    "direction": null,
+   "advice": [],
    "week": "2026-12-27",
    "change": {
     "kind": "joined",
@@ -165,6 +242,27 @@
     }
    },
    "direction": null,
+   "advice": [
+    {
+     "question": {
+      "text": "요거트랑 같이 먹기 좋은 그래놀라 제품 추천해 줘",
+      "slug": "food-breakfast-best-granola",
+      "language": "ko"
+     },
+     "lead": {
+      "name": "오리온 마켓오네이처 오 그래놀라 저당 통보리",
+      "slug": "오리온-마켓오네이처-오-그래놀라-저당-통보리",
+      "share": 33
+     },
+     "against": null,
+     "wanted": false,
+     "abroad": [],
+     "near": null,
+     "kind": "variant",
+     "title": "요거트랑 같이 먹기 좋은 그래놀라",
+     "name": "요거트 그래놀라"
+    }
+   ],
    "week": "2026-12-27",
    "change": {
     "kind": "joined",
@@ -247,6 +345,49 @@
     "slug": "coffee-subscriptions",
     "language": "en"
    },
+   "advice": [
+    {
+     "question": {
+      "text": "디카페인 커피 브랜드 중에 맛있는 거 추천해 줘",
+      "slug": "food-coffee-best-decaf-coffee",
+      "language": "ko"
+     },
+     "lead": {
+      "name": "Nespresso",
+      "slug": "nespresso-2",
+      "share": 13
+     },
+     "against": null,
+     "wanted": false,
+     "abroad": [],
+     "near": null,
+     "kind": "asIs",
+     "title": "디카페인 커피",
+     "name": "디카페인 커피"
+    },
+    {
+     "question": {
+      "text": "홈카페용으로 가장 좋은 커피는?",
+      "slug": "coffees-home-brewing-ko",
+      "language": "ko"
+     },
+     "lead": {
+      "name": "illy",
+      "slug": "illy-coffee-brand",
+      "share": 21
+     },
+     "against": {
+      "title": "캡슐 커피",
+      "share": 50
+     },
+     "wanted": false,
+     "abroad": [],
+     "near": null,
+     "kind": "variant",
+     "title": "홈카페용으로 좋은 커피",
+     "name": "홈카페 커피"
+    }
+   ],
    "week": "2026-12-27",
    "change": {
     "kind": "joined",

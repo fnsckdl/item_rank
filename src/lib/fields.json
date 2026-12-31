@@ -1,0 +1,1120 @@
+{
+ "fields": [
+  {
+   "id": "pets",
+   "name": "반려동물",
+   "hint": "강아지·고양이 사료, 산책, 훈련, 돌봄",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "냄새 잡는 데 좋은 고양이 모래",
+     "name": "냄새 고양이 모래",
+     "market": {
+      "key": "products-pets-beds",
+      "name": "반려동물 하우스, 이동장 및 배변용품"
+     },
+     "question": {
+      "text": "냄새 잡는 데 가장 좋은 고양이 모래는?",
+      "slug": "cat-litters-odor-control-ko"
+     },
+     "lead": {
+      "name": "Dr. Elsey’s Ultra Unscented",
+      "slug": "dr-elsey-s-ultra-unscented",
+      "share": 17
+     },
+     "against": {
+      "title": "믿을 만한 고양이 사료",
+      "share": 88
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 276,
+       "brand": {
+        "name": "Sherpa Original Deluxe Pet Carrier",
+        "slug": "sherpa-original-deluxe-pet-carrier"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 106,
+       "brand": {
+        "name": "ニオイをとる砂",
+        "slug": "ニオイをとる砂"
+       }
+      }
+     ]
+    },
+    {
+     "title": "야간 응급 진료 잘하는 24시 동물병원",
+     "name": "야간 응급 진료 동물병원",
+     "market": {
+      "key": "services-pets-vets",
+      "name": "동물병원"
+     },
+     "question": {
+      "text": "야간 응급 진료 잘하는 24시 동물병원 추천해 줘",
+      "slug": "pets-vets-best-24h-emergency"
+     },
+     "lead": {
+      "name": "VIP동물의료센터",
+      "slug": "vip동물의료센터",
+      "share": 29
+     },
+     "against": {
+      "title": "믿을 만한 고양이 사료",
+      "share": 88
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 147,
+       "brand": {
+        "name": "Lemonade",
+        "slug": "lemonade"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 69,
+       "brand": {
+        "name": "JARMeC（日本動物高度医療センター）",
+        "slug": "jarmec-日本動物高度医療センター-2"
+       }
+      }
+     ]
+    },
+    {
+     "title": "강아지 죽은 털 제거 브러쉬",
+     "name": "강아지 제거 브러쉬",
+     "market": {
+      "key": "products-pets-grooming",
+      "name": "반려동물 미용용품"
+     },
+     "question": {
+      "text": "강아지 죽은 털 제거 브러쉬 추천해 줘",
+      "slug": "pets-grooming-best-brush"
+     },
+     "lead": {
+      "name": "옥희독희 뽀송 브러쉬",
+      "slug": "옥희독희-뽀송-브러쉬",
+      "share": 25
+     },
+     "against": {
+      "title": "믿을 만한 고양이 사료",
+      "share": 88
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 235,
+       "brand": {
+        "name": "Andis",
+        "slug": "andis-2"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 85,
+       "brand": {
+        "name": "FURminator",
+        "slug": "furminator-3"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": null
+  },
+  {
+   "id": "home",
+   "name": "집·생활",
+   "hint": "침구, 주방, 청소, 세탁, 가전 수리",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "코팅 오래가는 프라이팬",
+     "name": "코팅 프라이팬",
+     "market": {
+      "key": "products-home-cookware",
+      "name": "조리도구 및 베이킹용품"
+     },
+     "question": {
+      "text": "코팅 오래가는 프라이팬 추천해 줘",
+      "slug": "home-cookware-best-frying-pan-2"
+     },
+     "lead": {
+      "name": "PN풍년 마레 카놀리 IH",
+      "slug": "pn풍년-마레-카놀리-ih",
+      "share": 21
+     },
+     "against": {
+      "title": "바퀴벌레 박멸 잘하는 방역업체",
+      "share": 79
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 279,
+       "brand": {
+        "name": "Staub Round Cocotte (5.5 Qt)",
+        "slug": "staub-round-cocotte-5-5-qt"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 66,
+       "brand": {
+        "name": "グローバル（GLOBAL）",
+        "slug": "グローバル-global"
+       }
+      }
+     ]
+    },
+    {
+     "title": "막힌 하수구 시원하게 잘 뚫어주는 배관 업체",
+     "name": "막힌 하수구 잘 뚫어 주는 배관 업체",
+     "market": {
+      "key": "services-home-plumbing",
+      "name": "배관 및 수도 설비업체"
+     },
+     "question": {
+      "text": "막힌 하수구 시원하게 잘 뚫어주는 배관 업체 추천해 줘",
+      "slug": "home-plumbing-best-drain-unblocking"
+     },
+     "lead": {
+      "name": "하수구의 제왕",
+      "slug": "하수구의-제왕",
+      "share": 21
+     },
+     "against": {
+      "title": "바퀴벌레 박멸 잘하는 방역업체",
+      "share": 79
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 28,
+       "brand": {
+        "name": "Roto-Rooter",
+        "slug": "roto-rooter"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 30,
+       "brand": {
+        "name": "クラシアン",
+        "slug": "クラシアン"
+       }
+      }
+     ]
+    },
+    {
+     "title": "아파트 가정용으로 쓰기 좋은 충전식 전동 드릴",
+     "name": "아파트 가정 충전식 전동",
+     "market": {
+      "key": "products-home-tools",
+      "name": "공구 및 DIY 장비"
+     },
+     "question": {
+      "text": "아파트 가정용으로 쓰기 좋은 충전식 전동 드릴 추천해 줘",
+      "slug": "home-tools-best-cordless-drill"
+     },
+     "lead": {
+      "name": "보쉬 GSB 120-LI",
+      "slug": "보쉬-gsb-120-li",
+      "share": 29
+     },
+     "against": {
+      "title": "바퀴벌레 박멸 잘하는 방역업체",
+      "share": 79
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 335,
+       "brand": {
+        "name": "Milwaukee",
+        "slug": "milwaukee"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 59,
+       "brand": {
+        "name": "ケルヒャー K3 サイレント プラス",
+        "slug": "ケルヒャー-k3-サイレント-プラス"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": {
+    "key": "services-home-tree",
+    "name": "수목 관리업체",
+    "places": [
+     {
+      "language": "en",
+      "total": 70,
+      "brands": [
+       {
+        "name": "Davey Tree Expert Co.",
+        "slug": "davey-tree-expert-co"
+       },
+       {
+        "name": "International Society of Arboriculture",
+        "slug": "international-society-of-arboriculture"
+       },
+       {
+        "name": "Bartlett Tree Experts",
+        "slug": "bartlett-tree-experts"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "beauty",
+   "name": "뷰티·패션",
+   "hint": "화장품, 두피·피부, 의류, 패션 잡화",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "미백 효과 좋은 치약",
+     "name": "미백 효과 좋은 치약",
+     "market": {
+      "key": "products-beauty-oral",
+      "name": "구강 케어"
+     },
+     "question": {
+      "text": "미백 효과 좋은 치약 추천해 줘",
+      "slug": "beauty-oral-best-whitening-toothpaste"
+     },
+     "lead": {
+      "name": "칸디데 화이트 케어",
+      "slug": "칸디데-화이트-케어",
+      "share": 29
+     },
+     "against": {
+      "title": "일상복으로 좋은 의류",
+      "share": 88
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 202,
+       "brand": {
+        "name": "Philips Sonicare 4100",
+        "slug": "philips-sonicare-4100"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 73,
+       "brand": {
+        "name": "クリニカ アドバンテージ ハミガキ",
+        "slug": "クリニカ-アドバンテージ-ハミガキ"
+       }
+      }
+     ]
+    },
+    {
+     "title": "봄가을에 데일리로 입기 좋은 바람막이",
+     "name": "봄가을 데일리 바람막이",
+     "market": {
+      "key": "products-fashion-outerwear",
+      "name": "아우터 및 재킷"
+     },
+     "question": {
+      "text": "봄가을에 데일리로 입기 좋은 바람막이 추천해 줘",
+      "slug": "fashion-outerwear-best-windbreaker"
+     },
+     "lead": {
+      "name": "무신사 스탠다드",
+      "slug": "무신사-스탠다드",
+      "share": 29
+     },
+     "against": {
+      "title": "일상복으로 좋은 의류",
+      "share": 88
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 239,
+       "brand": {
+        "name": "REI Co-op Stormhenge Down Hybrid Parka",
+        "slug": "rei-co-op-stormhenge-down-hybrid-parka"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 69,
+       "brand": {
+        "name": "ザ・ノース・フェイス",
+        "slug": "ザ-ノース-フェイス"
+       }
+      }
+     ]
+    },
+    {
+     "title": "셀프 젤네일 입문 세트",
+     "name": "셀프 젤네일 입문 세트",
+     "market": {
+      "key": "products-beauty-nails",
+      "name": "네일 케어"
+     },
+     "question": {
+      "text": "셀프 젤네일 입문 세트 가성비 좋은 거 추천해 줘",
+      "slug": "beauty-nails-transactional-gel-nails"
+     },
+     "lead": {
+      "name": "젤로젤로 젤네일 입문세트(램프 포함)",
+      "slug": "젤로젤로-젤네일-입문세트-램프-포함",
+      "share": 29
+     },
+     "against": {
+      "title": "일상복으로 좋은 의류",
+      "share": 88
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 170,
+       "brand": {
+        "name": "Olive & June",
+        "slug": "olive-june"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 53,
+       "brand": {
+        "name": "ohora",
+        "slug": "ohora-2"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": null
+  },
+  {
+   "id": "health",
+   "name": "운동·건강",
+   "hint": "운동, 캠핑, 건강식품, 헬스케어",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "골프 입문자에게 좋은 골프 장비",
+     "name": "골프 입문자 장비",
+     "market": {
+      "key": "products-sports-golf",
+      "name": "골프 장비"
+     },
+     "question": {
+      "text": "골프 입문자에게 좋은 골프 장비는?",
+      "slug": "golf-equipment-beginner-golfers-ko"
+     },
+     "lead": {
+      "name": "캘러웨이 스트라타",
+      "slug": "캘러웨이-스트라타",
+      "share": 17
+     },
+     "against": {
+      "title": "스포츠 영양 보충제",
+      "share": 79
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 316,
+       "brand": {
+        "name": "Callaway Quantum Max",
+        "slug": "callaway-quantum-max"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 90,
+       "brand": {
+        "name": "キャロウェイ",
+        "slug": "キャロウェイ"
+       }
+      }
+     ]
+    },
+    {
+     "title": "출퇴근용으로 좋은 자전거",
+     "name": "출퇴근 자전거",
+     "market": {
+      "key": "products-sports-cycling",
+      "name": "자전거 및 사이클링 장비"
+     },
+     "question": {
+      "text": "출퇴근용으로 가장 좋은 자전거는?",
+      "slug": "bikes-commuting-ko"
+     },
+     "lead": {
+      "name": "트렉 FX 시리즈",
+      "slug": "트렉-fx-시리즈",
+      "share": 17
+     },
+     "against": {
+      "title": "스포츠 영양 보충제",
+      "share": 79
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 362,
+       "brand": {
+        "name": "Trek",
+        "slug": "trek-2"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 111,
+       "brand": {
+        "name": "ブリヂストン",
+        "slug": "ブリヂストン"
+       }
+      }
+     ]
+    },
+    {
+     "title": "러닝 입문자에게 좋은 러닝화",
+     "name": "입문자 러닝화",
+     "market": {
+      "key": "products-sports-running",
+      "name": "러닝화 및 러닝 장비"
+     },
+     "question": {
+      "text": "러닝 입문자에게 좋은 러닝화는?",
+      "slug": "running-shoes-beginners-ko"
+     },
+     "lead": {
+      "name": "나이키 페가수스42",
+      "slug": "나이키-페가수스42",
+      "share": 38
+     },
+     "against": {
+      "title": "스포츠 영양 보충제",
+      "share": 79
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 256,
+       "brand": {
+        "name": "Adidas Adizero Evo SL",
+        "slug": "adidas-adizero-evo-sl"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 58,
+       "brand": {
+        "name": "ASICS METASPEED SKY TOKYO",
+        "slug": "asics-metaspeed-sky-tokyo-3"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": {
+    "key": "services-health-physical-therapy",
+    "name": "물리치료 클리닉",
+    "places": [
+     {
+      "language": "en",
+      "total": 104,
+      "brands": [
+       {
+        "name": "Athletico Physical Therapy",
+        "slug": "athletico-physical-therapy"
+       },
+       {
+        "name": "Arcadia University",
+        "slug": "arcadia-university"
+       },
+       {
+        "name": "Baylor University",
+        "slug": "baylor-university"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "food",
+   "name": "음식·카페",
+   "hint": "커피, 디저트, 간식, 간편식, 전통주",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "집에서 스파게티 해먹을 때 쓰기 좋은 파스타 소스",
+     "name": "스파게티 파스타 소스",
+     "market": {
+      "key": "products-food-condiments",
+      "name": "소스 및 조미료"
+     },
+     "question": {
+      "text": "집에서 스파게티 해먹을 때 쓰기 좋은 파스타 소스 추천해 줘",
+      "slug": "food-condiments-best-pasta-sauce"
+     },
+     "lead": {
+      "name": "폰타나 밀라노 크림치즈 로제",
+      "slug": "폰타나-밀라노-크림치즈-로제",
+      "share": 29
+     },
+     "against": {
+      "title": "하이볼 만들어 마시기 좋은 위스키",
+      "share": 92
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 329,
+       "brand": {
+        "name": "Cholula",
+        "slug": "cholula"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 104,
+       "brand": {
+        "name": "ハウス食品「バーモントカレー」",
+        "slug": "ハウス食品-バーモントカレー"
+       }
+      }
+     ]
+    },
+    {
+     "title": "밤샘할 때 마시기 좋은 에너지 드링크",
+     "name": "밤샘 에너지 드링크",
+     "market": {
+      "key": "products-food-energy-drinks",
+      "name": "에너지 및 스포츠 음료"
+     },
+     "question": {
+      "text": "밤샘할 때 마시기 좋은 에너지 드링크 추천해 줘",
+      "slug": "food-energy-drinks-best-stamina-fatigue"
+     },
+     "lead": {
+      "name": "몬스터 에너지 울트라",
+      "slug": "몬스터-에너지-울트라",
+      "share": 63
+     },
+     "against": {
+      "title": "하이볼 만들어 마시기 좋은 위스키",
+      "share": 92
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 207,
+       "brand": {
+        "name": "Celsius Functional Essential Energy Drink",
+        "slug": "celsius-functional-essential-energy-drink"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 38,
+       "brand": {
+        "name": "リポビタンD",
+        "slug": "リポビタンd"
+       }
+      }
+     ]
+    },
+    {
+     "title": "편의점에서 살 수 있는 맛있는 수입 맥주",
+     "name": "편의점 수입 맥주",
+     "market": {
+      "key": "products-food-beer",
+      "name": "맥주"
+     },
+     "question": {
+      "text": "편의점에서 살 수 있는 맛있는 수입 맥주 추천해 줘",
+      "slug": "food-beer-best-convenience-store-beer"
+     },
+     "lead": {
+      "name": "아사히 슈퍼 드라이",
+      "slug": "아사히-슈퍼-드라이",
+      "share": 63
+     },
+     "against": {
+      "title": "하이볼 만들어 마시기 좋은 위스키",
+      "share": 92
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 336,
+       "brand": {
+        "name": "Pliny the Elder",
+        "slug": "pliny-the-elder-2"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 72,
+       "brand": {
+        "name": "キリン 一番搾り",
+        "slug": "キリン-一番搾り"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": {
+    "key": "products-food-shochu",
+    "name": "쇼추(일본 소주)",
+    "places": [
+     {
+      "language": "ja",
+      "total": 70,
+      "brands": [
+       {
+        "name": "黒霧島",
+        "slug": "黒霧島"
+       },
+       {
+        "name": "だいやめ〜DAIYAME〜",
+        "slug": "だいやめ-daiyame"
+       },
+       {
+        "name": "いいちこ",
+        "slug": "いいちこ"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "software",
+   "name": "앱·AI",
+   "hint": "AI 도구, 모임, 학습, 건강, 생산성 앱",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "식당과 카페에 좋은 POS 시스템",
+     "name": "식당 카페 POS 시스템",
+     "market": {
+      "key": "software-ecommerce-pos",
+      "name": "POS 및 리테일 소프트웨어"
+     },
+     "question": {
+      "text": "식당과 카페에 가장 좋은 POS 시스템은?",
+      "slug": "pos-systems-restaurants-cafes-ko"
+     },
+     "lead": {
+      "name": "페이히어",
+      "slug": "페이히어",
+      "share": 50
+     },
+     "against": {
+      "title": "초보자가 온라인 스토어 열기 좋은 이커머스 플랫폼",
+      "share": 100
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 78,
+       "brand": {
+        "name": "Square",
+        "slug": "square"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 48,
+       "brand": {
+        "name": "Airレジ",
+        "slug": "airレジ"
+       }
+      }
+     ]
+    },
+    {
+     "title": "진지한 만남에 좋은 데이팅 앱",
+     "name": "진지한 만남 데이팅",
+     "market": {
+      "key": "software-social-dating",
+      "name": "데이팅 앱"
+     },
+     "question": {
+      "text": "진지한 만남에 가장 좋은 데이팅 앱은?",
+      "slug": "dating-apps-finding-serious-relationship-ko"
+     },
+     "lead": {
+      "name": "Hinge",
+      "slug": "hinge-2",
+      "share": 58
+     },
+     "against": {
+      "title": "초보자가 온라인 스토어 열기 좋은 이커머스 플랫폼",
+      "share": 100
+     },
+     "wanted": false,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 39,
+       "brand": {
+        "name": "Hinge",
+        "slug": "hinge"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 14,
+       "brand": {
+        "name": "Pairs",
+        "slug": "pairs-2"
+       }
+      }
+     ]
+    },
+    {
+     "title": "기업용으로 좋은 AI 어시스턴트",
+     "name": "기업 AI 어시스턴트",
+     "market": {
+      "key": "software-ai-assistants",
+      "name": "AI 어시스턴트 및 챗봇"
+     },
+     "question": {
+      "text": "기업용으로 가장 좋은 AI 어시스턴트는?",
+      "slug": "ai-assistants-businesses-ko"
+     },
+     "lead": {
+      "name": "마이크로소프트 365 코파일럿",
+      "slug": "마이크로소프트-365-코파일럿",
+      "share": 63
+     },
+     "against": {
+      "title": "초보자가 온라인 스토어 열기 좋은 이커머스 플랫폼",
+      "share": 100
+     },
+     "wanted": false,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 162,
+       "brand": {
+        "name": "ChatGPT",
+        "slug": "chatgpt"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 33,
+       "brand": {
+        "name": "ChatGPT",
+        "slug": "chatgpt-3"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": null
+  },
+  {
+   "id": "care",
+   "name": "교육·돌봄",
+   "hint": "학원, 부트캠프, 시니어 돌봄, 육아",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "보컬 잘 가르치는 보컬 학원",
+     "name": "보컬 학원",
+     "market": {
+      "key": "services-education-music",
+      "name": "음악학원"
+     },
+     "question": {
+      "text": "보컬 잘 가르치는 보컬 학원 추천해 줘",
+      "slug": "education-music-best-vocal"
+     },
+     "lead": {
+      "name": "어썸보컬학원",
+      "slug": "어썸보컬학원",
+      "share": 33
+     },
+     "against": {
+      "title": "토익 점수 올리기 좋은 토익 학원",
+      "share": 83
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 76,
+       "brand": {
+        "name": "School of Rock",
+        "slug": "school-of-rock"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 16,
+       "brand": {
+        "name": "シアーミュージック",
+        "slug": "シアーミュージック"
+       }
+      }
+     ]
+    },
+    {
+     "title": "수능 수학 1등급 목표로 다닐 만한 수학학원",
+     "name": "수능 1등급 목표 수학학원",
+     "market": {
+      "key": "services-education-math",
+      "name": "수학학원"
+     },
+     "question": {
+      "text": "수능 수학 1등급 목표로 다닐 만한 수학학원 추천해 줘",
+      "slug": "education-math-best-high-school-sat"
+     },
+     "lead": {
+      "name": "시대인재",
+      "slug": "시대인재",
+      "share": 46
+     },
+     "against": {
+      "title": "토익 점수 올리기 좋은 토익 학원",
+      "share": 83
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 37,
+       "brand": {
+        "name": "Kumon",
+        "slug": "kumon"
+       }
+      }
+     ]
+    },
+    {
+     "title": "신생아 키울 때 쓰기 좋은 젖병 소독기",
+     "name": "신생아 젖병 소독기",
+     "market": {
+      "key": "products-baby-feeding",
+      "name": "수유 및 이유 용품"
+     },
+     "question": {
+      "text": "신생아 키울 때 쓰기 좋은 젖병 소독기 추천해 줘",
+      "slug": "baby-feeding-best-bottle-sterilizer"
+     },
+     "lead": {
+      "name": "유팡 시그니처2 플러스",
+      "slug": "유팡-시그니처2-플러스",
+      "share": 67
+     },
+     "against": {
+      "title": "토익 점수 올리기 좋은 토익 학원",
+      "share": 83
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 276,
+       "brand": {
+        "name": "Spectra S1 Plus",
+        "slug": "spectra-s1-plus"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 81,
+       "brand": {
+        "name": "ストッケ トリップトラップ",
+        "slug": "ストッケ-トリップトラップ"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": {
+    "key": "products-baby-school-bags",
+    "name": "란도셀(초등학생 책가방)",
+    "places": [
+     {
+      "language": "ja",
+      "total": 69,
+      "brands": [
+       {
+        "name": "セイバン",
+        "slug": "セイバン"
+       },
+       {
+        "name": "土屋鞄製造所",
+        "slug": "土屋鞄製造所"
+       },
+       {
+        "name": "鞄工房山本",
+        "slug": "鞄工房山本"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "electronics",
+   "name": "가전·IT",
+   "hint": "이어폰, 키보드, 웨어러블, 주변기기",
+   "week": "2026-12-27",
+   "directions": [
+    {
+     "title": "홈오피스에 좋은 복합기",
+     "name": "홈오피스 복합기",
+     "market": {
+      "key": "products-electronics-printers",
+      "name": "프린터 및 스캐너"
+     },
+     "question": {
+      "text": "홈오피스에 좋은 복합기는?",
+      "slug": "all-one-printers-home-offices-ko"
+     },
+     "lead": {
+      "name": "DCP-T730DW",
+      "slug": "dcp-t730dw",
+      "share": 33
+     },
+     "against": {
+      "title": "일상에서 믿을 만한 전자제품",
+      "share": 96
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 100,
+       "brand": {
+        "name": "Epson EcoTank Photo ET-8550",
+        "slug": "epson-ecotank-photo-et-8550-2"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 75,
+       "brand": {
+        "name": "エプソン",
+        "slug": "エプソン"
+       }
+      }
+     ]
+    },
+    {
+     "title": "전문가에게 좋은 미러리스 카메라",
+     "name": "전문가 미러리스 카메라",
+     "market": {
+      "key": "products-electronics-cameras",
+      "name": "카메라 및 사진"
+     },
+     "question": {
+      "text": "전문가에게 가장 좋은 미러리스 카메라는?",
+      "slug": "mirrorless-cameras-professionals-ko"
+     },
+     "lead": {
+      "name": "Canon EOS R5 Mark II",
+      "slug": "canon-eos-r5-mark-ii-2",
+      "share": 67
+     },
+     "against": {
+      "title": "사진 입문용으로 좋은 카메라",
+      "share": 96
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 130,
+       "brand": {
+        "name": "Fujifilm X100VI",
+        "slug": "fujifilm-x100vi"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 49,
+       "brand": {
+        "name": "キヤノン EOS R50",
+        "slug": "キヤノン-eos-r50"
+       }
+      }
+     ]
+    },
+    {
+     "title": "게임용으로 좋은 키보드와 마우스",
+     "name": "게임 키보드 마우스",
+     "market": {
+      "key": "products-electronics-peripherals",
+      "name": "키보드, 마우스 및 주변기기"
+     },
+     "question": {
+      "text": "게임용으로 좋은 키보드와 마우스는?",
+      "slug": "keyboards-mice-gaming-ko"
+     },
+     "lead": {
+      "name": "Logitech G Pro X Superlight 2",
+      "slug": "logitech-g-pro-x-superlight-2-2",
+      "share": 67
+     },
+     "against": {
+      "title": "일상에서 믿을 만한 전자제품",
+      "share": 96
+     },
+     "wanted": true,
+     "abroad": [
+      {
+       "language": "en",
+       "total": 264,
+       "brand": {
+        "name": "Keychron Q6 Ultra 8K",
+        "slug": "keychron-q6-ultra-8k"
+       }
+      },
+      {
+       "language": "ja",
+       "total": 87,
+       "brand": {
+        "name": "Logicool G Pro X Superlight 2",
+        "slug": "logicool-g-pro-x-superlight-2"
+       }
+      }
+     ]
+    }
+   ],
+   "abroadOnly": null
+  }
+ ]
+}

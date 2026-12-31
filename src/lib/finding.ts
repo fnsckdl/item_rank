@@ -1,4 +1,5 @@
 import type { AbroadLanguage } from "./abroad";
+import type { Advice } from "./advice";
 import { particle } from "./particle.ts";
 import { PLACES } from "./places.ts";
 import type { Verdict } from "./score";
@@ -22,6 +23,8 @@ export interface Finding {
   places: { ko: Found; en: Found | null; ja: Found | null };
   /** Asked of AI abroad and in no Korean question. */
   direction: { name: string; question: string; slug: string; language: AbroadLanguage } | null;
+  /** Which way to go, the best first. */
+  advice: Advice[];
   week: string;
   change: Change | null;
 }

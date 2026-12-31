@@ -217,7 +217,7 @@ export interface Question {
 }
 
 export interface QuestionResult {
-  question: { slug: string; text: string };
+  question: { slug: string; text: string; categories?: string[] };
   week_start: string;
   models: { model_id: string; name: string }[];
   responses: {

@@ -1,4 +1,5 @@
 import type { AbroadLanguage } from "@/lib/abroad";
+import { advise, thereOf } from "@/lib/advice";
 import { conclude, type Finding } from "@/lib/conclusion";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
@@ -9,6 +10,7 @@ import { Changed } from "./changed";
 import { Actions, ASKED, ROW } from "./changes";
 import { GenRankLink } from "./genrank-link";
 import { NextSteps } from "./next-steps";
+import { Recommend } from "./recommend";
 import { Retry } from "./retry";
 import { noteOf, Notes, Place, PlacePending } from "./place";
 
@@ -93,6 +95,18 @@ export async function ConclusionWithAbroad({ asked, ...korea }: Korea & { asked:
       : [],
   );
   return <Conclusion {...korea} abroad={abroad} />;
+}
+
+/** The direction to go in, picked once both places abroad have answered; without them, from Korea alone. */
+export async function Recommendation({
+  asked,
+  week,
+  ...korea
+}: { asked: Asked | null; week: string } & Omit<Parameters<typeof advise>[0], "abroad">) {
+  const abroad = (asked ? await lookBoth(asked) : []).flatMap(({ language, found }) =>
+    found ? [thereOf(language, found)] : [],
+  );
+  return <Recommend idea={korea.idea} advice={advise({ ...korea, abroad })} week={week} />;
 }
 
 /** The steps once both places abroad have answered: a brand there may be the one to learn from. */

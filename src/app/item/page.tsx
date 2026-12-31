@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { Tips } from "@/components/help";
 import { Browse } from "@/components/browse";
 import { Message, Notice, Skeleton } from "@/components/feedback";
+import { FieldIdeas } from "@/components/field-ideas";
 import { IdeaForm } from "@/components/idea-form";
 import { StarButton } from "@/components/keep-button";
 import { Results, ResultsPending } from "@/components/results";
@@ -74,7 +75,10 @@ async function Item({ searchParams }: Props) {
         <Search idea={idea} />
         <Message>
           <Suspense fallback={<Skeleton label="분야를 불러오는 중입니다" rows={6} />}>
-            <Browse />
+            <FieldIdeas />
+            <div className="pt-6">
+              <Browse />
+            </div>
           </Suspense>
         </Message>
       </>

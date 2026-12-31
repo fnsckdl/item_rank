@@ -12,6 +12,7 @@ import { GenRankLink } from "./genrank-link";
 import { StarButton } from "./keep-button";
 import { NextSteps } from "./next-steps";
 import { quoteOf } from "./place";
+import { Recommend, RecommendLine } from "./recommend";
 
 const KEYS = ["ko", "en", "ja"] as const;
 const SEATING: Record<NonNullable<Found["verdict"]>, Seating> = { exists: "taken", similar: "similar", none: "free" };
@@ -194,6 +195,7 @@ function Row({ finding }: { finding: Finding }) {
             )
           );
         })}
+        <RecommendLine idea={idea} advice={finding.advice} />
         <More finding={finding} />
         <Source finding={finding} />
         <div className="pt-2">
@@ -253,6 +255,7 @@ export async function Findings() {
           {weekName(lead.week)}의 AI 답변에서 찾았고, 매주 새 답변으로 바뀝니다. 다음은 {mondayAfter(lead.week)}입니다.
         </p>
         <Lead finding={lead} />
+        <Recommend idea={lead.idea} advice={lead.advice} week={measuredIn(lead.week)} />
         <NextSteps
           title={`${lead.idea}, 이제 할 일`}
           item={{ name: lead.idea }}

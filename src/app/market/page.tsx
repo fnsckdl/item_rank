@@ -3,8 +3,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Browse } from "@/components/browse";
 import { Message, Skeleton } from "@/components/feedback";
+import { FieldIdeas } from "@/components/field-ideas";
 import { AbroadOnly, ONLY_ABROAD_NOTE, ONLY_ABROAD_TITLE } from "@/components/findings";
 import { IdeaForm } from "@/components/idea-form";
+import { INTEREST_FIELDS, type FieldId } from "@/lib/field";
 import { onlyAbroad } from "@/lib/findings";
 import { SITE_NAME } from "@/lib/site";
 
@@ -21,13 +23,19 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: [image] },
 };
 
-async function Markets() {
+type Props = PageProps<"/market">;
+
+async function Markets({ searchParams }: Props) {
   await connection();
+  const { field } = await searchParams;
+  const initialField =
+    typeof field === "string" && INTEREST_FIELDS.some((f) => f.id === field) ? (field as FieldId) : undefined;
   const markets = await onlyAbroad();
   return (
     <>
+      <FieldIdeas initialField={initialField} />
       {markets.length > 0 && (
-        <section aria-labelledby="only-abroad" className="mb-12">
+        <section aria-labelledby="only-abroad" className="pt-6 pb-6">
           <h2 id="only-abroad" className="text-2xl leading-snug font-black tracking-tight text-balance lg:text-4xl">
             {ONLY_ABROAD_TITLE}
           </h2>
@@ -35,12 +43,14 @@ async function Markets() {
           <p className="mt-2 text-sm text-pretty text-muted">{ONLY_ABROAD_NOTE}</p>
         </section>
       )}
-      <Browse pages />
+      <div className="pt-4">
+        <Browse pages />
+      </div>
     </>
   );
 }
 
-export default function MarketsPage() {
+export default function MarketsPage(props: Props) {
   return (
     <main className="flex-1 pb-14">
       <div className="bg-sky">
@@ -50,7 +60,7 @@ export default function MarketsPage() {
       </div>
       <Message>
         <Suspense fallback={<Skeleton label="분야를 불러오는 중입니다" rows={6} />}>
-          <Markets />
+          <Markets {...props} />
         </Suspense>
       </Message>
     </main>

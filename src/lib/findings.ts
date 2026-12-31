@@ -1,5 +1,6 @@
 import "server-only";
 import type { AbroadLanguage } from "./abroad";
+import { advise, thereOf } from "./advice.ts";
 import snapshot from "./findings.json" with { type: "json" };
 import { callsMade, getCategories, type CategoryRef } from "./genrank";
 import { SHOWN, type Finding, type Found, type OnlyAbroad } from "./finding.ts";
@@ -55,6 +56,15 @@ export async function lookUp(idea: string): Promise<Finding | null> {
     direction: first
       ? { name: first.name, question: first.question, slug: first.slug, language: first.language }
       : null,
+    advice: advise({
+      idea,
+      verdict: ko.verdict,
+      silent: Boolean(ko.silent),
+      near: ko.close[0] ?? null,
+      asIs: ko.asIs,
+      variants: ko.variants,
+      abroad: [...(en ? [thereOf("en", en)] : []), ...(ja ? [thereOf("ja", ja)] : [])],
+    }),
     week: ko.latest.week,
     change: ko.latest.changes[0] ?? null,
   };

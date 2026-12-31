@@ -13,6 +13,7 @@
     "lint": "eslint",
     "test": "node --test \"src/lib/*.test.ts\"",
     "findings": "node --experimental-transform-types --no-warnings --env-file=.env.local scripts/save-findings.mjs",
+    "fields": "node --experimental-transform-types --no-warnings --env-file=.env.local scripts/save-fields.mjs",
     "warm": "node --no-warnings scripts/warm.mjs",
     "check:api": "node --env-file=.env.local scripts/check-genrank.mjs"
   },

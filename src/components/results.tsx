@@ -8,6 +8,7 @@ import type { Understanding } from "@/lib/idea";
 import { readAs, type Weight } from "@/lib/score";
 import { mayLook, visitorOf } from "@/lib/visits";
 import { shopsFor } from "@/lib/shops";
+import { measuredIn } from "@/lib/links";
 import { errorMessage, marketOf, searchIdea, secondsToRetry, weighMarket } from "@/lib/search";
 import {
   Abroad,
@@ -16,6 +17,7 @@ import {
   ConclusionWithAbroad,
   NextStepsWithAbroad,
   NotesWithAbroad,
+  Recommendation,
 } from "./abroad";
 import { Analysis } from "./analysis";
 import { Changes } from "./changes";
@@ -268,6 +270,21 @@ export async function Results({
           ) : (
             <Conclusion {...korea} />
           )}
+          <Suspense
+            key={`${selected.key}-advice`}
+            fallback={<Skeleton label="추천할 방향을 고르는 중입니다" rows={4} />}
+          >
+            <Recommendation
+              idea={idea}
+              verdict={verdict}
+              silent={Boolean(silent)}
+              near={close[0] ?? null}
+              asIs={asIs}
+              variants={variants}
+              asked={showAbroad ? asked : null}
+              week={measuredIn(market.week)}
+            />
+          </Suspense>
           {showAbroad && verdict !== "exists" ? (
             <Suspense key={`${selected.key}-steps`} fallback={<NextSteps item={item} seen={seen} />}>
               <NextStepsWithAbroad item={item} seen={seen} asked={asked} />

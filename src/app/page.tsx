@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FieldIdeas } from "@/components/field-ideas";
 import { Findings } from "@/components/findings";
 import { Tips } from "@/components/help";
 import { IdeaForm } from "@/components/idea-form";
@@ -39,7 +40,10 @@ export default function Home() {
         >
           <KeptList />
           <div className="group-data-wait/below:invisible">
-            <Findings />
+            <FieldIdeas />
+            <div className="mt-10 lg:mt-16">
+              <Findings />
+            </div>
             <div className="mt-10 lg:mt-16">
               <p className="mb-2 text-pretty text-muted lg:text-lg">{SITE_LINE}.</p>
               <Tips />
