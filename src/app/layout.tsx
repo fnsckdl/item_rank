@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <footer className="page-width flex min-h-14 items-start justify-between gap-6 pb-2 text-sm text-muted">
           <p className="shrink-0 py-3">
-            Source:{" "}
+            출처:{" "}
             <a
               href="https://www.genrank.com/ko-kr"
               target="_blank"
