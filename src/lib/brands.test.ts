@@ -43,3 +43,16 @@ test("a brand itself is found by its own name", () => {
   const brands = scoreBrands(said, cafes, [], [], new Map([["s", { name: "스타벅스", texts: [], questions: [{ text: "카페 추천", mentions: 2 }] }]]));
   assert.equal(splitBrands(brands, said).verdict, "exists");
 });
+
+test("a brand found via foreign entity search in another sub-category still counts as exists", () => {
+  const skincare = { key: "products-beauty-skincare", name_ko: "스킨케어", name_en: "Skincare", name_ja: "スキンケア", level: 2 };
+  const said = understand("메디큐브");
+  const entities = [
+    { id: "1", slug: "medicube-jp", name: "メディキューブ", type: "brand", aliases: [], website: null, categories: [{ key: "products-beauty-derma", name_ko: "더마 코스메틱", name_en: "", name_ja: "", level: 2 }] },
+    { id: "2", slug: "medicube-pack", name: "MEDICUBE ゼロ毛穴クレイパック", type: "brand", aliases: [], website: null, categories: [{ key: "products-beauty-masks", name_ko: "마스크팩", name_en: "", name_ja: "", level: 2 }] },
+    { id: "3", slug: "other", name: "AGE-R ブースタープロ", type: "brand", aliases: [], website: null, categories: [{ key: "products-beauty-devices", name_ko: "뷰티 디바이스", name_en: "", name_ja: "", level: 2 }] },
+  ];
+  const { verdict, close } = splitBrands(scoreBrands(said, skincare, [], entities, new Map()), said);
+  assert.equal(verdict, "exists");
+  assert.deepEqual(close.map((b) => b.name), ["メディキューブ", "MEDICUBE ゼロ毛穴クレイパック"]);
+});

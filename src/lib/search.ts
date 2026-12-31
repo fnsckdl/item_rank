@@ -5,6 +5,7 @@ import {
   markAll,
   marker,
   marketWords,
+  translate,
   unmark,
   untranslated,
   type AbroadLanguage,
@@ -272,20 +273,48 @@ export const weighAbroad = cache(async (
   const { results } = slugs.length
     ? await getQuestionResults(language, slugs)
     : { results: [] };
-  const brands = scoreBrands(
-    understanding,
-    category,
-    ranking.rankings.map((r) => ({ ...r, name: mark(r.name) })),
-    [],
-    markAll(describeAll(results), mark),
-    weighByMarket(understanding, marked.map((q) => q.text)),
-  ).map((b) => ({
-    ...b,
-    name: unmark(b.name),
-    quote: b.quote && { ...b.quote, text: unmark(b.quote.text) },
-  }));
+  const markedRankings = ranking.rankings.map((r) => ({ ...r, name: mark(r.name) }));
+  const markedDescribed = markAll(describeAll(results), mark);
+  const marketWeights = weighByMarket(understanding, marked.map((q) => q.text));
+  const scoreWith = (found: Entity[]) =>
+    scoreBrands(
+      understanding,
+      category,
+      markedRankings,
+      found.map((e) => ({ ...e, name: mark(e.name) })),
+      markedDescribed,
+      marketWeights,
+    ).map((b) => ({
+      ...b,
+      name: unmark(b.name),
+      quote: b.quote && { ...b.quote, text: unmark(b.quote.text) },
+    }));
+
+  let brands = scoreWith([]);
+  let split = splitBrands(brands, understanding);
+  const core = understanding.core;
+  // A brand can live in a neighbouring category abroad (e.g. Medicube in ja derma/toner/devices
+  // rather than skincare), so fall back to direct entity search when the single category missed it.
+  if (
+    split.verdict !== "exists" &&
+    core &&
+    (BRANDS.has(core) || (understanding.keywords.length === 1 && !isMarketOf(category, core)))
+  ) {
+    const terms = translate(core, language, markets);
+    const term =
+      terms && terms.length > 0
+        ? (language === "ja" ? terms.find((t) => /[^\x00-\x7f]/.test(t)) : null) ?? terms[0]
+        : null;
+    if (term && term.length >= 2) {
+      const { entities } = await searchEntities(language, term, 10).catch(() => ({ entities: [] as Entity[] }));
+      if (entities.length > 0) {
+        brands = scoreWith(entities);
+        split = splitBrands(brands, understanding);
+      }
+    }
+  }
   return {
-    ...splitBrands(brands, understanding),
+    ...split,
     onlyWares: understanding.onlyWares,
     thing: thingApart(understanding, category),
     unknown: untranslated(understanding, category, language, markets),
