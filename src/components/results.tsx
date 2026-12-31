@@ -14,14 +14,15 @@ import {
   AbroadDirections,
   Conclusion,
   ConclusionWithAbroad,
+  NextStepsWithAbroad,
   NotesWithAbroad,
 } from "./abroad";
 import { Analysis } from "./analysis";
 import { Changes } from "./changes";
 import { Message, Notice, Skeleton } from "./feedback";
 import { Tips } from "./help";
-import { KeepIdea } from "./keep-button";
 import { MarketPicker } from "./market-picker";
+import { NextSteps } from "./next-steps";
 import { noteOf, Notes, Place, PlacePending } from "./place";
 import { Retry } from "./retry";
 import { Seats } from "./seats";
@@ -175,6 +176,8 @@ export async function Results({
   const showAbroad = abroad || !isSundayInKorea(new Date());
   const note = noteOf({ unknown: [], missing, onlyWares });
   const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0, silent };
+  const item = { name: idea, ...(selected.key !== categories[0]?.key && { market: selected.key }) };
+  const seen = [{ place: "ko" as const, verdict: silent ? null : verdict, brands: close }];
   const query = {
     q: original,
     ...(from && { from }),
@@ -265,9 +268,13 @@ export async function Results({
           ) : (
             <Conclusion {...korea} />
           )}
-          <KeepIdea
-            item={{ name: idea, ...(selected.key !== categories[0]?.key && { market: selected.key }) }}
-          />
+          {showAbroad && verdict !== "exists" ? (
+            <Suspense key={`${selected.key}-steps`} fallback={<NextSteps item={item} seen={seen} />}>
+              <NextStepsWithAbroad item={item} seen={seen} asked={asked} />
+            </Suspense>
+          ) : (
+            <NextSteps item={item} seen={seen} />
+          )}
         </section>
 
         <Changes original={original} asIs={asIs} variants={variants} week={market.week} exists={verdict === "exists"} />

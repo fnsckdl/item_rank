@@ -10,6 +10,7 @@ import { Chair, type Seating } from "./chair";
 import { Brands, ChangeText } from "./change-text";
 import { GenRankLink } from "./genrank-link";
 import { StarButton } from "./keep-button";
+import { NextSteps } from "./next-steps";
 import { quoteOf } from "./place";
 
 const KEYS = ["ko", "en", "ja"] as const;
@@ -252,6 +253,14 @@ export async function Findings() {
           {weekName(lead.week)}의 AI 답변에서 찾았고, 매주 새 답변으로 바뀝니다. 다음은 {mondayAfter(lead.week)}입니다.
         </p>
         <Lead finding={lead} />
+        <NextSteps
+          title={`${lead.idea}, 이제 할 일`}
+          item={{ name: lead.idea }}
+          seen={KEYS.flatMap((place) => {
+            const found = lead.places[place];
+            return found ? [{ place, verdict: found.verdict, brands: found.brands }] : [];
+          })}
+        />
         <ul className="divide-y divide-line">
           {rest.map((finding) => (
             <Row key={finding.idea} finding={finding} />

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { drop, keep, useKept, type Kept } from "./kept-store";
 
@@ -43,26 +42,5 @@ export function StarButton({
       <Star on={kept} />
       {children}
     </button>
-  );
-}
-
-/** The star again after the conclusion, with what it is for. */
-export function KeepIdea({ item }: { item: Kept }) {
-  const kept = useKept().some((k) => k.name === item.name);
-  return (
-    <div className="mt-5 flex items-center gap-4">
-      <StarButton item={item} className="bg-soft px-4 font-bold hover:bg-soft-hover">
-        즐겨찾기
-      </StarButton>
-      <p className="text-[0.9375rem] text-pretty text-muted lg:text-base">
-        {kept ? (
-          <Link href="/" className="py-2 text-foreground underline decoration-line-strong underline-offset-4 hover:decoration-foreground">
-            첫 화면 검색창 아래에 넣었습니다
-          </Link>
-        ) : (
-          "첫 화면 검색창 아래에 모아 두고, 매주 월요일 달라진 점을 보여드립니다."
-        )}
-      </p>
-    </div>
   );
 }

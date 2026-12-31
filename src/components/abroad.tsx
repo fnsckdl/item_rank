@@ -8,6 +8,7 @@ import { errorMessage, secondsToRetry, weighAbroad } from "@/lib/search";
 import { Changed } from "./changed";
 import { Actions, ASKED, ROW } from "./changes";
 import { GenRankLink } from "./genrank-link";
+import { NextSteps } from "./next-steps";
 import { Retry } from "./retry";
 import { noteOf, Notes, Place, PlacePending } from "./place";
 
@@ -92,6 +93,20 @@ export async function ConclusionWithAbroad({ asked, ...korea }: Korea & { asked:
       : [],
   );
   return <Conclusion {...korea} abroad={abroad} />;
+}
+
+/** The steps once both places abroad have answered: a brand there may be the one to learn from. */
+export async function NextStepsWithAbroad({
+  asked,
+  item,
+  seen,
+}: { asked: Asked } & React.ComponentProps<typeof NextSteps>) {
+  const abroad = (await lookBoth(asked)).flatMap(({ language, found }) =>
+    found && found.unknown.length === 0 && !found.silent
+      ? [{ place: language, verdict: found.verdict, brands: found.close }]
+      : [],
+  );
+  return <NextSteps item={item} seen={[...seen, ...abroad]} />;
 }
 
 /** What people abroad ask AI for in this market and no Korean question does. */
