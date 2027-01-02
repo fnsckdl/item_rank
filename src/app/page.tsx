@@ -4,6 +4,7 @@ import { Findings } from "@/components/findings";
 import { Tips } from "@/components/help";
 import { IdeaForm } from "@/components/idea-form";
 import { KeptList } from "@/components/kept-list";
+import { RealitySpotlight } from "@/components/reality-spotlight";
 import { SITE_LINE, SITE_NAME } from "@/lib/site";
 
 const description = `${SITE_LINE}. GenRank.com의 AI 추천 데이터로 확인합니다.`;
@@ -40,7 +41,10 @@ export default function Home() {
         >
           <KeptList />
           <div className="group-data-wait/below:invisible">
-            <FieldIdeas />
+            <RealitySpotlight showAllLink />
+            <div className="mt-10 lg:mt-16">
+              <FieldIdeas />
+            </div>
             <div className="mt-10 lg:mt-16">
               <Findings />
             </div>

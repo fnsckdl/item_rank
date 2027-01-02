@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { isSundayInKorea } from "@/lib/editions";
+import { REALITY_CATEGORIES } from "@/lib/ftc";
+import { findFtcMatches } from "@/lib/ftc-data";
 import type { CategoryRef } from "@/lib/genrank";
 import type { Understanding } from "@/lib/idea";
 import { readAs, type Weight } from "@/lib/score";
@@ -22,6 +24,7 @@ import {
 import { Analysis } from "./analysis";
 import { Changes } from "./changes";
 import { Message, Notice, Skeleton } from "./feedback";
+import { FtcRivalsBox } from "./ftc-card";
 import { Tips } from "./help";
 import { MarketPicker } from "./market-picker";
 import { NextSteps } from "./next-steps";
@@ -184,6 +187,11 @@ export async function Results({
   const korea = { korea: verdict, lead: asIs?.lead ?? null, canChange: variants.length > 0, silent };
   const item = { name: idea, ...(selected.key !== categories[0]?.key && { market: selected.key }) };
   const seen = [{ place: "ko" as const, verdict: silent ? null : verdict, brands: close }];
+  const sectorHint = REALITY_CATEGORIES.find((c) => c.key === selected.key)?.sectors;
+  const ftcMatches = await findFtcMatches(
+    [...close, ...rivals].slice(0, 10).map((b) => ({ name: b.name, slug: b.slug })),
+    sectorHint,
+  );
   const query = {
     q: original,
     ...(from && { from }),
@@ -297,6 +305,8 @@ export async function Results({
             <NextSteps item={item} seen={seen} />
           )}
         </section>
+
+        <FtcRivalsBox matches={ftcMatches} />
 
         <Changes original={original} asIs={asIs} variants={variants} week={market.week} exists={verdict === "exists"} />
         {showAbroad && (

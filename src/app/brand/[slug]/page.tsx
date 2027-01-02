@@ -5,10 +5,13 @@ import { Suspense } from "react";
 import { TenChairs } from "@/components/chair";
 import { Marked } from "@/components/change-text";
 import { Message, Notice, Skeleton } from "@/components/feedback";
+import { FtcBrandBox } from "@/components/ftc-card";
 import { GenRankLink } from "@/components/genrank-link";
 import { IdeaForm } from "@/components/idea-form";
 import { Retry } from "@/components/retry";
 import { openness } from "@/lib/analysis";
+import { REALITY_CATEGORIES } from "@/lib/ftc";
+import { findFtcBrand } from "@/lib/ftc-data";
 import { getEntityOverview } from "@/lib/genrank";
 import { measuredIn } from "@/lib/links";
 import { isMarket } from "@/lib/market";
@@ -68,6 +71,8 @@ async function Brand({ params }: Props) {
   const activeQuestions = questions.filter((q) => q.status === "active");
   const week = runs.find((r) => r.status === "completed")?.week_start ?? activeQuestions[0]?.to_week ?? null;
   const topMarket = markets[0];
+  const sectorHint = topMarket ? REALITY_CATEGORIES.find((c) => c.key === topMarket.key)?.sectors : undefined;
+  const ftc = await findFtcBrand(entity.name, sectorHint);
   const summary = entity.score_summary;
   const cited = sources.filter((s) => s.domain !== "genrank.com").slice(0, 6);
 
@@ -122,6 +127,8 @@ async function Brand({ params }: Props) {
           </Link>
         </div>
       </div>
+
+      {ftc && <FtcBrandBox ftc={ftc} />}
 
       {markets.length > 0 ? (
         <section aria-labelledby="brand-markets" className="pt-4">

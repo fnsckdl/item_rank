@@ -25,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   return [
     { url: SITE_URL },
+    { url: `${SITE_URL}/reality` },
     { url: `${SITE_URL}/market` },
     // Written as the page writes its own address.
     ...POPULAR.map((q) => ({ url: `${SITE_URL}/item?${new URLSearchParams({ q })}` })),
